@@ -1,0 +1,108 @@
+name: Build distributions
+
+# Builds both platforms on their own runners. A macOS .app cannot be produced
+# from a Windows machine - PyInstaller freezes the interpreter and native
+# libraries of the host - so the mac build has to happen on a mac, and this is
+# the cheapest way to get one.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            artifact: TOPVOICE-AI-windows
+          - os: macos-latest
+            name: macos
+            artifact: TOPVOICE-AI-macos
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg (needed by the test suite)
+        shell: bash
+        run: |
+          if [[ "${{ matrix.name }}" == "windows" ]]; then
+            choco install ffmpeg -y --no-progress
+          else
+            brew install ffmpeg
+          fi
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt "pyinstaller>=6.0"
+
+      # The tests assert on rendered audio, so a green run here means the build
+      # about to be shipped actually produces correct output.
+      - name: Run the test suite
+        run: python test_suite.py
+
+      - name: Build
+        run: python -m PyInstaller --noconfirm --distpath dist --workpath build/work packaging/topvoice.spec
+
+      - name: Package
+        shell: bash
+        run: |
+          cd dist
+          if [[ "${{ matrix.name }}" == "macos" ]]; then
+            xattr -cr "TOPVOICE AI.app" || true
+            hdiutil create -volname "TOPVOICE AI" -srcfolder "TOPVOICE AI.app" \
+                           -ov -format UDZO "${{ matrix.artifact }}.dmg"
+          else
+            7z a -tzip "${{ matrix.artifact }}.zip" "TOPVOICE AI"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/*.zip
+            dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/**/*
+          body: |
+            ## نصب
+
+            **ویندوز** — فایل zip را باز کنید و `TOPVOICE AI.exe` را اجرا کنید.
+            **مک** — فایل dmg را باز کنید و برنامه را به Applications بکشید.
+
+            ### پیش‌نیاز
+
+            برنامه به FFmpeg نیاز دارد و بدون آن هیچ پردازشی ممکن نیست:
+
+            ```
+            ویندوز:  winget install Gyan.FFmpeg
+            مک   :  brew install ffmpeg
+            ```
+
+            اگر نصب نباشد، برنامه هنگام اجرا می‌گوید و همین دستور را نشان می‌دهد.
+
+            راهنمای کامل: `docs/guide.html` داخل بسته.
+
+            ---
+            ساخته شده توسط تیم اوراتوس

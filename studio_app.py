@@ -35,6 +35,7 @@ except ImportError:
 
 from voice_signature_engine import (
     APP_NAME, APP_VERSION, CREDIT, PLATFORM_PRESETS, SCRIPT_DIR, DEFAULT_PRESET_DIR,
+    AUTO_PROCESS_DIR, BUNDLE_DIR, writable_preset_dir,
     AUDIO_EXTS, VIDEO_EXTS, CONVERTER_CODECS, AUDIT_LOG_PATH,
     DEFAULT_SIGNATURE,
     CancelledError, FFmpegMissingError, TopVoiceError,
@@ -1388,7 +1389,7 @@ class TopVoiceStudio(ctk.CTk):
 
         buttons = self._card(page)
         buttons.grid_columnconfigure((0, 1, 2, 3), weight=1)
-        base = SCRIPT_DIR / "Auto_Process"
+        base = AUTO_PROCESS_DIR
         self.btn_watch = ctk.CTkButton(
             buttons, text=fa("فعال‌سازی پایش خودکار"), height=44,
             font=ctk.CTkFont(FONT_FAMILY, F.nav, weight="bold"),
@@ -1527,7 +1528,7 @@ class TopVoiceStudio(ctk.CTk):
                 report(1.0, f"فرکانس پایه: {report_data['pitch']['f0_median_hz']} Hz")
                 return None
             preset = VoiceAnalyzer.build_preset_from_analysis(report_data, name)
-            dest = DEFAULT_PRESET_DIR / f"{name}.json"
+            dest = writable_preset_dir() / f"{name}.json"
             dest.write_text(json.dumps(preset, indent=2, ensure_ascii=False), encoding="utf-8")
             report(1.0, f"پریست ساخته شد: {dest.name}")
             self._ui(self._reload_profiles)
@@ -1554,7 +1555,7 @@ class TopVoiceStudio(ctk.CTk):
             report(0.45, f"فاصله‌ی تُنال فعلی: {before:.2f} dB")
             preset = ReferenceMatcher.build_preset(
                 source=source, reference=reference, name=name, strength=strength)
-            dest = DEFAULT_PRESET_DIR / f"{name}.json"
+            dest = writable_preset_dir() / f"{name}.json"
             dest.write_text(json.dumps(preset, indent=2, ensure_ascii=False), encoding="utf-8")
             report(0.85, f"{len(preset['match_layer'])} باند نوشته شد:")
             for band in preset["match_layer"]:

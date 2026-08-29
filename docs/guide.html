@@ -1,0 +1,818 @@
+<title>راهنمای TOPVOICE AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --paper:#EEF1F4; --surface:#FFFFFF; --surface-2:#F4F7F9; --sunken:#E4EAEF;
+  --ink:#141A21; --ink-soft:#54636F; --ink-faint:#8496A3;
+  --rule:#D4DCE3; --rule-soft:#E6ECF1;
+  --accent:#0E7C6B; --accent-soft:#DFF1ED; --accent-ink:#0A5F52;
+  --warn:#9A5406; --warn-soft:#FBEEDC;
+  --stop:#A31621; --stop-soft:#F9E6E7;
+  --code-bg:#F2F6F8;
+  --shadow:0 1px 2px rgba(20,26,33,.05),0 6px 18px rgba(20,26,33,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0C1014; --surface:#141A20; --surface-2:#1A222A; --sunken:#0F151A;
+    --ink:#E6ECF1; --ink-soft:#9BAAB6; --ink-faint:#6D7E8B;
+    --rule:#26313A; --rule-soft:#1F2830;
+    --accent:#4FD1BC; --accent-soft:#122623; --accent-ink:#7FE0D0;
+    --warn:#E0A55C; --warn-soft:#2C2214;
+    --stop:#F08A92; --stop-soft:#31181B;
+    --code-bg:#0F161C;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.32);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0C1014; --surface:#141A20; --surface-2:#1A222A; --sunken:#0F151A;
+  --ink:#E6ECF1; --ink-soft:#9BAAB6; --ink-faint:#6D7E8B;
+  --rule:#26313A; --rule-soft:#1F2830;
+  --accent:#4FD1BC; --accent-soft:#122623; --accent-ink:#7FE0D0;
+  --warn:#E0A55C; --warn-soft:#2C2214;
+  --stop:#F08A92; --stop-soft:#31181B;
+  --code-bg:#0F161C;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.32);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Vazirmatn",system-ui,"Segoe UI",sans-serif;
+  font-size:17px;line-height:1.9;direction:rtl;text-align:right;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:940px;margin:0 auto;padding:0 22px 110px}
+code,pre,.mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-variant-ligatures:none}
+
+/* ---------- masthead ---------- */
+.mast{padding:64px 0 30px}
+.badge{
+  display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:11px;
+  font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--accent-ink);background:var(--accent-soft);
+  padding:6px 13px;border-radius:3px;direction:ltr;margin-bottom:18px;
+}
+h1{font-size:clamp(2.2rem,5.6vw,3.4rem);font-weight:900;line-height:1.2;
+   margin:0 0 18px;letter-spacing:-.02em;text-wrap:balance}
+.lede{font-size:1.16rem;color:var(--ink-soft);max-width:60ch;margin:0}
+
+/* ---------- quick nav ---------- */
+nav.toc{
+  background:var(--surface);border:1px solid var(--rule);border-radius:4px;
+  padding:20px 24px;margin:34px 0 10px;box-shadow:var(--shadow);
+}
+nav.toc h2{margin:0 0 14px;font-size:.86rem;font-weight:700;letter-spacing:.05em;
+  color:var(--ink-faint);text-transform:uppercase}
+nav.toc ol{list-style:none;margin:0;padding:0;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 22px;counter-reset:t}
+nav.toc li{counter-increment:t}
+nav.toc a{
+  display:flex;gap:11px;align-items:baseline;text-decoration:none;color:var(--ink);
+  padding:7px 4px;border-radius:3px;font-size:.97rem;
+}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--surface-2);color:var(--accent-ink);outline:none}
+nav.toc a::before{
+  content:counter(t,decimal-leading-zero);font-family:"IBM Plex Mono",monospace;
+  font-size:11px;color:var(--accent);flex:none
+}
+
+/* ---------- sections ---------- */
+section{margin:64px 0 0;scroll-margin-top:24px}
+.sec-head{border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:6px}
+.sec-head .eyebrow{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:600;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  direction:ltr;text-align:right;display:block;margin-bottom:7px
+}
+.sec-head h2{margin:0;font-size:1.72rem;font-weight:800;letter-spacing:-.015em}
+.sec-head p{margin:11px 0 0;color:var(--ink-soft);font-size:1.02rem;max-width:62ch}
+
+h3{font-size:1.1rem;font-weight:700;margin:32px 0 10px}
+p{margin:0 0 15px;max-width:66ch}
+strong{font-weight:700}
+
+/* ---------- steps ---------- */
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:20px 0}
+ol.steps li{
+  counter-increment:s;position:relative;padding:0 46px 0 0;margin-bottom:20px;
+  min-height:32px
+}
+ol.steps li::before{
+  content:counter(s);position:absolute;right:0;top:0;
+  width:30px;height:30px;border-radius:50%;
+  background:var(--accent);color:var(--surface);
+  display:grid;place-items:center;
+  font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600
+}
+ol.steps li b{display:block;margin-bottom:2px}
+ol.steps li span{color:var(--ink-soft);font-size:.98rem}
+
+/* ---------- callouts ---------- */
+.note{
+  border-inline-start:4px solid var(--accent);background:var(--accent-soft);
+  padding:16px 20px;border-radius:0 4px 4px 0;margin:20px 0
+}
+.note.warn{border-color:var(--warn);background:var(--warn-soft)}
+.note.stop{border-color:var(--stop);background:var(--stop-soft)}
+.note .tag{
+  font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:600;
+  letter-spacing:.13em;text-transform:uppercase;display:block;margin-bottom:7px;
+  color:var(--accent-ink);direction:ltr;text-align:right
+}
+.note.warn .tag{color:var(--warn)}
+.note.stop .tag{color:var(--stop)}
+.note p{margin:0 0 9px;font-size:.98rem}
+.note p:last-child{margin:0}
+
+/* ---------- tables ---------- */
+.tw{overflow-x:auto;margin:18px 0;border:1px solid var(--rule);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.94rem;min-width:460px}
+th,td{padding:11px 15px;text-align:right;border-bottom:1px solid var(--rule-soft);vertical-align:top}
+th{background:var(--surface-2);font-weight:700;font-size:.85rem;color:var(--ink-soft);white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+td.n{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+     direction:ltr;text-align:left;white-space:nowrap}
+
+/* ---------- code ---------- */
+pre{
+  background:var(--code-bg);border:1px solid var(--rule-soft);border-radius:4px;
+  padding:15px 18px;margin:0 0 16px;overflow-x:auto;direction:ltr;text-align:left;
+  font-size:12.8px;line-height:1.75;color:var(--ink)
+}
+pre em{color:var(--ink-faint);font-style:normal}
+pre b{color:var(--accent-ink);font-weight:600}
+:not(pre)>code{
+  background:var(--surface-2);border:1px solid var(--rule-soft);
+  padding:1px 6px;border-radius:3px;font-size:.86em;direction:ltr;display:inline-block
+}
+
+/* ---------- cards ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:20px 0}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:4px;
+      padding:18px 20px;box-shadow:var(--shadow)}
+.card h4{margin:0 0 7px;font-size:1rem;font-weight:700}
+.card p{margin:0;font-size:.94rem;color:var(--ink-soft)}
+
+/* ---------- menu map ---------- */
+.plat{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:24px 0}
+.plat-card{background:var(--surface);border:1px solid var(--rule);border-radius:4px;
+  padding:22px 24px;box-shadow:var(--shadow)}
+.plat-card h3{margin:0 0 4px;font-size:1.16rem;font-weight:800}
+.plat-card .os{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);direction:ltr;text-align:right;
+  display:block;margin-bottom:14px}
+.plat-card ol{margin:0;padding:0 20px 0 0;list-style:decimal}
+.plat-card li{margin-bottom:11px;font-size:.97rem;color:var(--ink-soft)}
+.plat-card li b{color:var(--ink)}
+.plat-card pre{margin:9px 0 0;font-size:12px}
+.checklist{list-style:none;padding:0;margin:18px 0}
+.checklist li{position:relative;padding:0 30px 0 0;margin-bottom:11px;color:var(--ink-soft)}
+.checklist li::before{content:"";position:absolute;right:6px;top:11px;width:9px;height:9px;
+  border-radius:2px;background:var(--accent)}
+.checklist li b{color:var(--ink)}
+.menu{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);
+      border-radius:4px;overflow:hidden;margin:22px 0}
+.menu-row{background:var(--surface);padding:16px 20px;display:grid;
+          grid-template-columns:1fr;gap:4px}
+.menu-row .name{font-weight:700;font-size:1.02rem}
+.menu-row .en{font-family:"IBM Plex Mono",monospace;font-size:11px;
+              color:var(--ink-faint);direction:ltr;text-align:right}
+.menu-row .what{color:var(--ink-soft);font-size:.95rem}
+
+footer{margin-top:76px;padding-top:26px;border-top:1px solid var(--rule);
+       font-size:.9rem;color:var(--ink-faint)}
+.credit{margin-top:20px;text-align:center;color:var(--ink-soft);font-weight:700;font-size:1rem}
+
+@media (max-width:640px){
+  body{font-size:16px}
+  .wrap{padding:0 16px 80px}
+  ol.steps li{padding-left:0;padding-right:40px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="mast">
+  <span class="badge">User Guide · v1.1.0</span>
+  <h1>راهنمای TOPVOICE AI</h1>
+  <p class="lede">
+    استودیوی مسترینگ صدا برای گویندگی، ویدیوی آموزشی و پادکست.
+    این راهنما هر هفت منو را قدم‌به‌قدم توضیح می‌دهد — بدون فرض دانش قبلی از مهندسی صدا.
+  </p>
+</header>
+
+<nav class="toc">
+  <h2>فهرست</h2>
+  <ol>
+    <li><a href="#install">نصب برنامه</a></li>
+    <li><a href="#start">شروع سریع</a></li>
+    <li><a href="#concepts">سه مفهوم پایه</a></li>
+    <li><a href="#map">نقشه‌ی منوها</a></li>
+    <li><a href="#voice">مسترینگ صدای گوینده</a></li>
+    <li><a href="#video">روتوش صدای ویدیو</a></li>
+    <li><a href="#character">کاراکترهای صدا</a></li>
+    <li><a href="#ducking">موزیک و داکینگ</a></li>
+    <li><a href="#converter">مبدل فرمت</a></li>
+    <li><a href="#watch">پایش خودکار پوشه</a></li>
+    <li><a href="#wizard">کالیبراسیون و تطبیق</a></li>
+    <li><a href="#recipes">دستورهای آماده</a></li>
+    <li><a href="#trouble">رفع اشکال</a></li>
+  </ol>
+</nav>
+
+<!-- ============================ INSTALL ============================ -->
+<section id="install">
+  <div class="sec-head">
+    <span class="eyebrow">01 — Installation</span>
+    <h2>نصب برنامه</h2>
+    <p>یک بار انجام می‌شود و بعد از آن برنامه فقط باز می‌شود. حدود پنج دقیقه وقت می‌برد.</p>
+  </div>
+
+  <div class="note">
+    <span class="tag">قبل از هر چیز</span>
+    <p>برنامه دو تکه دارد: <strong>خود برنامه</strong> که همه‌چیزش داخل بسته است، و
+    <strong>FFmpeg</strong> که موتور پردازش صداست و باید جدا نصب شود. بدون FFmpeg برنامه
+    باز می‌شود ولی هیچ فایلی را پردازش نمی‌کند.</p>
+    <p>چرا جدا؟ چون FFmpeg مجوز GPL دارد و اگر داخل بسته می‌گذاشتیمش، مجوز کل برنامه
+    عوض می‌شد. ضمناً حجم دانلود را حدود ۲۰۰ مگابایت کمتر می‌کند.</p>
+  </div>
+
+  <div class="plat">
+
+    <div class="plat-card">
+      <span class="os">Windows 10 / 11</span>
+      <h3>نصب روی ویندوز</h3>
+      <ol>
+        <li><b>FFmpeg را نصب کنید.</b> پنجره‌ی PowerShell را باز کنید
+            (کلید ویندوز، بنویسید <code>powershell</code>، اینتر) و این را بزنید:
+            <pre>winget install Gyan.FFmpeg</pre>
+            بعد از تمام شدن، <b>پنجره را ببندید</b> — این مهم است، چون تا پنجره‌ی
+            جدید باز نشود ویندوز مسیر جدید را نمی‌شناسد.</li>
+        <li><b>فایل برنامه را دانلود کنید:</b> <code>TOPVOICE-AI-windows.zip</code></li>
+        <li><b>از حالت فشرده خارج کنید.</b> راست‌کلیک روی فایل، «Extract All».
+            پوشه را جایی بگذارید که خودتان راحت پیدایش کنید، مثلاً
+            <code>C:\TOPVOICE</code>.</li>
+        <li><b>برنامه را اجرا کنید:</b> دابل‌کلیک روی
+            <code>TOPVOICE AI.exe</code> داخل همان پوشه.</li>
+      </ol>
+    </div>
+
+    <div class="plat-card">
+      <span class="os">macOS 12+</span>
+      <h3>نصب روی مک</h3>
+      <ol>
+        <li><b>Homebrew را نصب کنید</b> (اگر ندارید). ترمینال را باز کنید
+            (Command+Space، بنویسید Terminal) و دستور نصب را از
+            <code>brew.sh</code> کپی کنید.</li>
+        <li><b>FFmpeg را نصب کنید:</b>
+            <pre>brew install ffmpeg</pre></li>
+        <li><b>فایل برنامه را دانلود کنید:</b> <code>TOPVOICE-AI-macos.dmg</code>،
+            بازش کنید و آیکون برنامه را روی پوشه‌ی <b>Applications</b> بکشید.</li>
+        <li><b>بار اول با راست‌کلیک باز کنید.</b> روی برنامه راست‌کلیک کنید و
+            <b>Open</b> را بزنید، بعد در پیام هشدار دوباره <b>Open</b>.
+            فقط همان بار اول لازم است.</li>
+      </ol>
+    </div>
+
+  </div>
+
+  <div class="note warn">
+    <span class="tag">مک — چرا آن هشدار می‌آید</span>
+    <p>مک‌اواس برنامه‌هایی را که با گواهی توسعه‌دهنده‌ی اپل امضا نشده‌اند، بار اول
+    مسدود می‌کند. با <strong>راست‌کلیک ← Open</strong> اجازه می‌دهید و دیگر تکرار نمی‌شود.
+    اگر پیام «damaged» دیدید، این را در ترمینال بزنید:</p>
+    <pre>xattr -cr "/Applications/TOPVOICE AI.app"</pre>
+  </div>
+
+  <h3>چطور مطمئن شوم درست نصب شده؟</h3>
+  <ul class="checklist">
+    <li><b>برنامه باز می‌شود</b> و پنجره‌ای با نوار کناری و هفت تب می‌بینید.</li>
+    <li><b>پیام خطای FFmpeg نمی‌آید.</b> اگر آمد، یعنی مرحله‌ی اول کامل نشده —
+        پنجره‌ی ترمینال را ببندید و برنامه را دوباره باز کنید.</li>
+    <li><b>یک فایل صوتی کوچک را امتحان کنید.</b> تب اول، انتخاب فایل، دکمه‌ی
+        فیروزه‌ای. اگر خروجی ساخته شد، همه‌چیز آماده است.</li>
+  </ul>
+
+  <h3>اجرا از روی کد (برای برنامه‌نویس‌ها)</h3>
+  <p>
+    اگر می‌خواهید کد را تغییر دهید یا نسخه‌ی بسته‌بندی‌شده ندارید، از خود مخزن اجرا کنید.
+    به Python 3.9 یا بالاتر نیاز دارید.
+  </p>
+  <pre><em># کتابخانه‌ها</em>
+pip install -r requirements.txt
+
+<em># ویندوز</em>
+Start_Studio.bat
+
+<em># مک و لینوکس</em>
+chmod +x Start_Studio_macOS.command &amp;&amp; ./Start_Studio_macOS.command</pre>
+  <p>
+    لانچرها پیش از اجرا وجود Python، FFmpeg و کتابخانه‌ها را بررسی می‌کنند و اگر چیزی
+    کم باشد، دقیقاً می‌گویند چه باید نصب شود.
+  </p>
+
+  <div class="note">
+    <span class="tag">به‌روزرسانی</span>
+    <p>برای نسخه‌ی جدید، فقط پوشه‌ی برنامه را با نسخه‌ی تازه عوض کنید. امضاها و
+    پریست‌هایی که خودتان ساخته‌اید در پوشه‌ی جداگانه‌ای ذخیره می‌شوند و از بین نمی‌روند:</p>
+    <pre>Windows:  %LOCALAPPDATA%\TopVoiceAI\
+macOS  :  ~/Library/Application Support/TopVoiceAI/</pre>
+  </div>
+</section>
+
+<!-- ============================ START ============================ -->
+<section id="start">
+  <div class="sec-head">
+    <span class="eyebrow">02 — Getting started</span>
+    <h2>شروع سریع</h2>
+    <p>اگر عجله دارید، این پنج قدم شما را از فایل خام به یک خروجی آماده‌ی انتشار می‌رساند.</p>
+  </div>
+
+  <ol class="steps">
+    <li><b>برنامه را باز کنید</b>
+      <span>ویندوز: دابل‌کلیک روی <code>Start_Studio.bat</code> — یا <code>Start_Studio_Silent.vbs</code>
+      اگر نمی‌خواهید پنجره‌ی سیاه کنسول باز شود.<br>
+      مک: دابل‌کلیک روی <code>Start_Studio_macOS.command</code>.</span></li>
+    <li><b>فایل صدایتان را انتخاب کنید</b>
+      <span>در تب اول، دکمه‌ی «انتخاب فایل». زیر آن مدت، سمپل‌ریت و تعداد کانال فایل نشان داده می‌شود.</span></li>
+    <li><b>پلتفرم انتشار را انتخاب کنید</b>
+      <span>جایی که می‌خواهید فایل را منتشر کنید — یوتیوب، اینستاگرام، پادکست… .
+      بلندی خروجی خودکار روی استاندارد همان پلتفرم تنظیم می‌شود.</span></li>
+    <li><b>دکمه‌ی بزرگ فیروزه‌ای را بزنید</b>
+      <span>نوار پیشرفت واقعی است و از خود موتور پردازش می‌آید. هر لحظه می‌توانید «لغو پردازش جاری» را بزنید.</span></li>
+    <li><b>خروجی را باز کنید</b>
+      <span>دکمه‌ی «باز کردن پوشه‌ی خروجی» در نوار کناری، پوشه‌ی فایل نهایی را باز می‌کند.</span></li>
+  </ol>
+
+  <div class="note">
+    <span class="tag">پیش‌نیاز</span>
+    <p>برنامه به <strong>FFmpeg</strong> نیاز دارد و بدون آن هیچ پردازشی ممکن نیست. اگر نصب نباشد،
+    لانچر پیش از اجرا می‌گوید و دستور نصبش را نشان می‌دهد:</p>
+    <pre>ویندوز:  winget install Gyan.FFmpeg
+مک   :  brew install ffmpeg</pre>
+  </div>
+</section>
+
+<!-- ============================ CONCEPTS ============================ -->
+<section id="concepts">
+  <div class="sec-head">
+    <span class="eyebrow">03 — The three ideas</span>
+    <h2>سه مفهوم پایه</h2>
+    <p>اگر این سه را بفهمید، بقیه‌ی برنامه خودش توضیح می‌دهد.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h4>بلندی (LUFS)</h4>
+      <p>چقدر صدا «بلند» شنیده می‌شود — نه چقدر موج بزرگ است. هر پلتفرم عدد خودش را
+      دارد و اگر فایل شما بلندتر باشد، خودش پایین می‌آوردش.</p>
+    </div>
+    <div class="card">
+      <h4>سقف پیک (dBTP)</h4>
+      <p>بلندترین لحظه‌ی صدا. کمی فضای خالی لازم است تا وقتی پلتفرم فایل را فشرده
+      می‌کند، صدا نشکند.</p>
+    </div>
+    <div class="card">
+      <h4>امضای صوتی</h4>
+      <p>رنگ صدای شما: بم و گرم، یا شفاف و پرجزئیات. این هویت صداست و برنامه
+      خودسرانه عوضش نمی‌کند.</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <span class="tag">مهم‌ترین جمله‌ی این راهنما</span>
+    <p><strong>پلتفرم، بلندی را تعیین می‌کند. امضا، رنگ صدا را.</strong>
+    این دو کاملاً از هم جدا هستند. عوض کردن پلتفرم هرگز رنگ صدای شما را تغییر نمی‌دهد،
+    و عوض کردن امضا هرگز بلندی خروجی را به هم نمی‌زند.</p>
+  </div>
+</section>
+
+<!-- ============================ MAP ============================ -->
+<section id="map">
+  <div class="sec-head">
+    <span class="eyebrow">04 — Menu map</span>
+    <h2>نقشه‌ی منوها</h2>
+    <p>هفت تب در نوار کناری سمت راست. این جدول می‌گوید هرکدام برای چه کاری است.</p>
+  </div>
+
+  <div class="menu">
+    <div class="menu-row">
+      <span class="name">مسترینگ صدای گوینده</span>
+      <span class="en">Audio Mastering</span>
+      <span class="what">فایل صوتی خام → فایل آماده‌ی انتشار با بلندی استاندارد.
+      پرکاربردترین تب.</span>
+    </div>
+    <div class="menu-row">
+      <span class="name">روتوش صدای ویدیو</span>
+      <span class="en">Video Voice Retouch</span>
+      <span class="what">صدای ویدیو را مستر می‌کند و برمی‌گرداند سر جایش.
+      کیفیت تصویر دست‌نخورده می‌ماند.</span>
+    </div>
+    <div class="menu-row">
+      <span class="name">کاراکترهای صدا</span>
+      <span class="en">Voice Characters</span>
+      <span class="what">۲۱ کاراکتر که کل رنگ صدا را عوض می‌کنند — از تلفن گویا تا
+      دوبلور بم و کودک.</span>
+    </div>
+    <div class="menu-row">
+      <span class="name">موزیک و داکینگ هوشمند</span>
+      <span class="en">Smart Sidechain BGM</span>
+      <span class="what">موزیک پس‌زمینه که هنگام حرف زدن شما خودکار پایین می‌رود.</span>
+    </div>
+    <div class="menu-row">
+      <span class="name">مبدل فرمت‌های صوتی</span>
+      <span class="en">Media Converter</span>
+      <span class="what">تبدیل بین WAV، MP3، M4A، FLAC، OPUS و OGG.</span>
+    </div>
+    <div class="menu-row">
+      <span class="name">پایش خودکار پوشه</span>
+      <span class="en">Zero-Click Watch</span>
+      <span class="what">فایل را در پوشه بیندازید، خودش پردازش می‌شود. برای کار انبوه.</span>
+    </div>
+    <div class="menu-row">
+      <span class="name">کالیبراسیون برای دیگران</span>
+      <span class="en">Voice Calibration</span>
+      <span class="what">ساخت امضای اختصاصی برای هر گوینده، و تطبیق با یک فایل مرجع.</span>
+    </div>
+  </div>
+
+  <div class="note">
+    <span class="tag">همیشه در دسترس</span>
+    <p>در پایین نوار کناری، دو دکمه همیشه هستند: <strong>لغو پردازش جاری</strong> که
+    کار در حال اجرا را واقعاً متوقف می‌کند، و <strong>باز کردن پوشه‌ی خروجی</strong> که
+    شما را مستقیم به آخرین فایل ساخته‌شده می‌برد.</p>
+  </div>
+</section>
+
+<!-- ============================ VOICE ============================ -->
+<section id="voice">
+  <div class="sec-head">
+    <span class="eyebrow">05 — Audio mastering</span>
+    <h2>مسترینگ صدای گوینده</h2>
+    <p>تب اصلی. صدای خام ضبط‌شده را می‌گیرد و فایلی می‌دهد که روی هر پلتفرمی درست شنیده شود.</p>
+  </div>
+
+  <h3>پلتفرم انتشار</h3>
+  <p>
+    انتخاب پلتفرم سه عدد را تنظیم می‌کند و هر سه روی فایل خروجی اثر واقعی و
+    اندازه‌گیری‌شدنی دارند.
+  </p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>پلتفرم</th><th>بلندی</th><th>سقف پیک</th><th>دامنه</th><th>منبع عدد</th></tr></thead>
+      <tbody>
+        <tr><td>ویدیوی آموزشی</td><td class="n">−16</td><td class="n">−1.5</td><td class="n">7 LU</td><td>انتخاب مهندسی</td></tr>
+        <tr><td>YouTube</td><td class="n">−14</td><td class="n">−1.0</td><td class="n">9 LU</td><td>اندازه‌گیری‌شده</td></tr>
+        <tr><td>Instagram / TikTok</td><td class="n">−14</td><td class="n">−1.5</td><td class="n">6 LU</td><td>اندازه‌گیری‌شده</td></tr>
+        <tr><td>Podcast (Apple)</td><td class="n">−16</td><td class="n">−1.0</td><td class="n">8 LU</td><td><strong>استاندارد منتشرشده</strong></td></tr>
+        <tr><td>آپارات / تلگرام</td><td class="n">−16</td><td class="n">−1.0</td><td class="n">8 LU</td><td>انتخاب مهندسی</td></tr>
+        <tr><td>EBU R128</td><td class="n">−23</td><td class="n">−1.0</td><td class="n">15 LU</td><td><strong>استاندارد منتشرشده</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    زیر منو نوشته می‌شود که عدد از کجا آمده. فقط <strong>Apple Podcasts</strong> و
+    <strong>EBU R128</strong> مشخصات رسمی منتشر می‌کنند؛ یوتیوب و اینستاگرام هیچ سندی
+    ندارند و عددشان اندازه‌گیری رفتار پخش آن‌هاست. این تفکیک عمدی است تا بدانید کدام
+    عدد قطعی است و کدام تخمین.
+  </p>
+
+  <div class="note">
+    <span class="tag">خودکار</span>
+    <p>اگر فایل شما تک‌کاناله (مونو) باشد، برنامه خودش هدف مونو را برمی‌دارد.
+    استاندارد اندازه‌گیری، فایل مونو را حدود ۳ واحد آرام‌تر می‌خواند، به همین دلیل
+    اپل دو عدد جدا منتشر می‌کند: ‎−۱۶ برای استریو و ‎−۱۹ برای مونو.</p>
+  </div>
+
+  <h3>پروفایل امضا</h3>
+  <p>
+    رنگ صدا. <strong>امضای شخصی شما پیش‌فرض است و با عوض کردن پلتفرم تغییر نمی‌کند.</strong>
+    هر پلتفرم امضایی پیشنهاد می‌دهد و دلیلش را می‌نویسد، ولی تا خودتان دکمه‌ی
+    «اعمال امضای پیشنهادی» را نزنید، چیزی عوض نمی‌شود.
+  </p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>امضا</th><th>حس شنیداری</th><th>مناسب</th></tr></thead>
+      <tbody>
+        <tr><td>امضای شخصی / C</td><td>گرم، صمیمی، کم‌خستگی</td><td>پادکست و محتوای بلند</td></tr>
+        <tr><td>A — اقتدار طبیعی</td><td>متعادل، واضح، بدون اغراق</td><td>آموزش و یوتیوب</td></tr>
+        <tr><td>B — حضور مدرن</td><td>روشن، پرانرژی، کم‌بم</td><td>ریلز و اسپیکر موبایل</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>دو سوییچ اختیاری</h3>
+  <p>
+    <strong>حذف خودکار سکوت‌ها</strong> — مکث‌های طولانی بین جملات را کوتاه می‌کند.
+    برای درس‌های ضبط‌شده که ریتمشان کند است خوب است.
+  </p>
+  <p>
+    <strong>کاهش نویز زمینه</strong> — صدای فن کامپیوتر و همهمه را کم می‌کند.
+    قبل از کمپرسور اعمال می‌شود، چون اگر بعد از آن باشد، کمپرسور نویز را همراه صدا بالا می‌کشد.
+  </p>
+
+  <div class="note warn">
+    <span class="tag">اگر این هشدار را دیدید</span>
+    <p><code>هشدار: نرمال‌سازی در حالت dynamic انجام شد (نه linear)</code></p>
+    <p>یعنی برنامه نتوانست با یک تنظیم ثابت به بلندی هدف برسد بدون رد شدن از سقف پیک،
+    پس بلندی را لحظه‌به‌لحظه تنظیم کرد. روی گفتار معمولاً بی‌ضرر است. اگر می‌خواهید
+    حتماً حالت ثابت باشد، پلتفرمی با سقف پیک بازتر انتخاب کنید یا از خط فرمان
+    <code>--true-peak -2.0</code> بدهید.</p>
+  </div>
+</section>
+
+<!-- ============================ VIDEO ============================ -->
+<section id="video">
+  <div class="sec-head">
+    <span class="eyebrow">06 — Video retouch</span>
+    <h2>روتوش صدای ویدیو</h2>
+    <p>صدای ویدیو را بیرون می‌کشد، مستر می‌کند و برمی‌گرداند سر جایش.</p>
+  </div>
+
+  <p>
+    پشتیبانی از <code>MP4</code>، <code>MOV</code>، <code>MKV</code>، <code>AVI</code>،
+    <code>WEBM</code> و <code>M4V</code>. زیرنویس‌ها، فصل‌ها و متادیتای فایل حفظ می‌شوند.
+  </p>
+
+  <div class="note">
+    <span class="tag">کیفیت تصویر</span>
+    <p><strong>بدون حذف سکوت،</strong> تصویر اصلاً باز و بسته نمی‌شود — کپی مستقیم می‌شود
+    و بیت‌به‌بیت دست‌نخورده می‌ماند. فقط صدا پردازش می‌شود.</p>
+    <p><strong>با حذف سکوت،</strong> چون باید تصویر هم دقیقاً همان‌جاها بریده شود تا لب
+    گوینده از صدا جدا نیفتد، تصویر ناچار دوباره رمزگذاری می‌شود. برنامه این را در
+    خود صفحه صریح می‌گوید.</p>
+  </div>
+
+  <h3>موزیک پس‌زمینه (اختیاری)</h3>
+  <p>
+    اگر فایل موزیک بدهید، زیر صدای شما میکس می‌شود و هنگام حرف زدنتان خودکار پایین می‌رود.
+    دو اسلایدر دارد: <strong>ولوم موزیک</strong> و <strong>عمق داکینگ</strong> که
+    بر حسب دسی‌بل واقعی است — اگر ۱۵ بگذارید، موزیک واقعاً حدود ۱۵ دسی‌بل پایین می‌رود.
+  </p>
+</section>
+
+<!-- ============================ CHARACTER ============================ -->
+<section id="character">
+  <div class="sec-head">
+    <span class="eyebrow">07 — Voice characters</span>
+    <h2>کاراکترهای صدا</h2>
+    <p>۲۱ کاراکتر که کل رنگ صدا را عوض می‌کنند. جای امضا را می‌گیرند، ولی بلندی خروجی
+    همچنان با استاندارد پلتفرم تنظیم می‌شود.</p>
+  </div>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>گروه</th><th>کاراکترها</th></tr></thead>
+      <tbody>
+        <tr><td><strong>بازتولید واقعی</strong></td><td>تلفن گویا، رادیو AM، رادیو دهه ۱۹۴۰، بی‌سیم، بلندگوی دستی، بلندگوی استادیوم، صفحه گرامافون</td></tr>
+        <tr><td>شخصیت گوینده</td><td>گوینده‌ی رادیو، دوبلور بم، پیرمرد خسته، کودک، سنجابی، نجوا</td></tr>
+        <tr><td>فانتزی</td><td>غول، اهریمن، راوی تاریک، زیر آب</td></tr>
+        <tr><td>دیجیتال</td><td>ربات، مکا، پیشگوی سایبری، بیگانه</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    کنار هر کاراکتر برچسبی هست: <strong>واقعی</strong> یا <strong>جلوه</strong>.
+    «تلفن گویا» باند ۳۰۰ تا ۳۴۰۰ هرتز است چون شبکه‌ی تلفن دقیقاً همین است — بازتولید،
+    نه تقلید. «اهریمن» یک طراحی است و خودش می‌گوید.
+  </p>
+
+  <p>
+    زیر منو، مشخصات فنی کاراکتر انتخابی نوشته می‌شود؛ مثلاً
+    <code>pitch −3 st (preserved) | band 80-12000 Hz</code>.
+    «preserved» یعنی صدا بم می‌شود ولی هنوز مثل آدمی هم‌اندازه‌ی خودتان به گوش می‌رسد.
+  </p>
+
+  <div class="note stop">
+    <span class="tag">آنچه کاراکتر نیست</span>
+    <p>هیچ کاراکتری <strong>لهجه</strong> اضافه نمی‌کند. لهجه یعنی کدام واج‌ها را چطور و
+    با چه زمان‌بندی تلفظ می‌کنید — هیچ فیلتری این را نمی‌سازد. به همین دلیل کاراکتری با
+    نام لهجه در فهرست نیست.</p>
+    <p>و هیچ کاراکتری صدای شما را به <strong>صدای شخص دیگری</strong> تبدیل نمی‌کند.
+    این کار نیازمند فناوری کاملاً متفاوتی است و در این برنامه وجود ندارد.</p>
+  </div>
+</section>
+
+<!-- ============================ DUCKING ============================ -->
+<section id="ducking">
+  <div class="sec-head">
+    <span class="eyebrow">08 — Music &amp; ducking</span>
+    <h2>موزیک و داکینگ هوشمند</h2>
+    <p>ساخت خروجی پادکست با موزیک پس‌زمینه‌ای که خودش می‌فهمد کی باید ساکت شود.</p>
+  </div>
+
+  <ol class="steps">
+    <li><b>صدای گوینده را انتخاب کنید</b><span>فایل صدای خام یا مستر شده.</span></li>
+    <li><b>تراک موزیک را انتخاب کنید</b><span>اگر کوتاه‌تر از صدا باشد، خودکار تکرار می‌شود.</span></li>
+    <li><b>عمق داکینگ را تنظیم کنید</b>
+      <span>بر حسب دسی‌بل واقعی. ۱۵ دسی‌بل برای پادکست معمولی مناسب است.</span></li>
+    <li><b>سوییچ «مسترینگ صدا پیش از میکس»</b>
+      <span>روشن بگذارید مگر اینکه صدا را قبلاً جداگانه مستر کرده باشید.</span></li>
+  </ol>
+
+  <div class="note">
+    <span class="tag">دقت اندازه‌گیری‌شده</span>
+    <p>عمق داکینگ در بازه‌ی ۴ تا ۲۴ دسی‌بل با میانگین خطای <strong>۰٫۴ دسی‌بل</strong>
+    اعمال می‌شود. آستانه از روی بلندی واقعی تراک گوینده حساب می‌شود، نه یک عدد ثابت،
+    برای همین روی هر فایلی درست کار می‌کند.</p>
+  </div>
+</section>
+
+<!-- ============================ CONVERTER ============================ -->
+<section id="converter">
+  <div class="sec-head">
+    <span class="eyebrow">09 — Converter</span>
+    <h2>مبدل فرمت‌های صوتی</h2>
+    <p>تبدیل ساده بین فرمت‌ها، بدون تغییر در محتوای صدا.</p>
+  </div>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>فرمت</th><th>کاربرد</th><th>بیت‌ریت</th></tr></thead>
+      <tbody>
+        <tr><td class="n">WAV</td><td>آرشیو و ادیت — بدون افت</td><td>غیرفعال</td></tr>
+        <tr><td class="n">FLAC</td><td>آرشیو فشرده — بدون افت</td><td>غیرفعال</td></tr>
+        <tr><td class="n">MP3</td><td>پخش همگانی، سازگاری حداکثری</td><td>تا 320k</td></tr>
+        <tr><td class="n">M4A</td><td>اکوسیستم اپل</td><td>تا 256k</td></tr>
+        <tr><td class="n">OPUS</td><td>بهترین کیفیت در حجم کم</td><td>تا 256k/کانال</td></tr>
+        <tr><td class="n">OGG</td><td>متن‌باز، سازگار با وب</td><td>تا 192k/کانال</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    برای WAV و FLAC کادر بیت‌ریت خودکار غیرفعال می‌شود، چون این دو بدون افت هستند و
+    بیت‌ریت برایشان معنا ندارد. برای بقیه، اگر عددی بالاتر از سقف مجاز آن کدک بخواهید،
+    برنامه خودش پایین می‌آوردش و در لاگ می‌گوید.
+  </p>
+</section>
+
+<!-- ============================ WATCH ============================ -->
+<section id="watch">
+  <div class="sec-head">
+    <span class="eyebrow">10 — Watch folder</span>
+    <h2>پایش خودکار پوشه</h2>
+    <p>برای وقتی که ده‌ها فایل دارید و نمی‌خواهید یکی‌یکی دستی پردازش کنید.</p>
+  </div>
+
+  <p>
+    دکمه‌ی «فعال‌سازی پایش خودکار» را بزنید و فایل‌ها را در پوشه‌ی <code>Input</code> بریزید.
+    برنامه با تنظیمات پلتفرم و امضایی که در تب اول انتخاب کرده‌اید پردازششان می‌کند.
+  </p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>پوشه</th><th>چه چیزی آنجا می‌رود</th></tr></thead>
+      <tbody>
+        <tr><td class="n">Auto_Process/Input</td><td>فایل‌های شما، منتظر پردازش</td></tr>
+        <tr><td class="n">Auto_Process/Output</td><td>فایل‌های آماده</td></tr>
+        <tr><td class="n">Auto_Process/Archive</td><td>فایل خام، بعد از پردازش موفق</td></tr>
+        <tr><td class="n">Auto_Process/Failed</td><td>فایل‌هایی که پردازش نشدند، با دلیل در لاگ</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <span class="tag">چرا گاهی چند ثانیه صبر می‌کند</span>
+    <p>پردازش وقتی شروع می‌شود که حجم فایل ثابت شده باشد — نه صرفاً وقتی فایل قابل باز
+    شدن است. ویندوز فایل نیمه‌کپی‌شده را هم برای خواندن باز می‌گذارد، و اگر برنامه به
+    آن اعتماد می‌کرد، ویدیوی ناقص پردازش می‌شد.</p>
+  </div>
+</section>
+
+<!-- ============================ WIZARD ============================ -->
+<section id="wizard">
+  <div class="sec-head">
+    <span class="eyebrow">11 — Calibration</span>
+    <h2>کالیبراسیون و تطبیق با مرجع</h2>
+    <p>دو کار متفاوت در یک تب: ساخت امضا برای یک گوینده‌ی جدید، و نزدیک کردن رنگ صدا
+    به یک فایل مرجع.</p>
+  </div>
+
+  <h3>ساخت امضا برای گوینده‌ی جدید</h3>
+  <p>
+    یک نمونه‌ی صدای خام بدهید و «تحلیل و ساخت پریست جدید» را بزنید. برنامه فرکانس پایه،
+    توزیع انرژی و گرفتگی اتاق را اندازه می‌گیرد و از رویش یک امضا می‌سازد که در منوی
+    پروفایل ظاهر می‌شود.
+  </p>
+
+  <h3>تطبیق با مرجع</h3>
+  <p>
+    یک فایل مرجع بدهید — صدایی که تعادل تُنالش را دوست دارید. برنامه اندازه‌اش می‌گیرد
+    و منحنی‌ای می‌سازد که صدای <strong>خودتان</strong> را به همان فضا نزدیک کند.
+  </p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>شدت</th><th>چقدر از فاصله بسته می‌شود</th></tr></thead>
+      <tbody>
+        <tr><td class="n">25%</td><td>۲۳٪</td></tr>
+        <tr><td class="n">50%</td><td>۴۷٪</td></tr>
+        <tr><td class="n">75%</td><td>۷۰٪</td></tr>
+        <tr><td class="n">100%</td><td>۹۱٪</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note stop">
+    <span class="tag">حد و مرز</span>
+    <p>این ابزار <strong>رنگ</strong> صدا را نزدیک می‌کند، نه هویت آن را. اینکه یک صدا
+    مال چه کسی است از شکل حنجره، واج‌ها و آهنگ کلام می‌آید — هیچ‌کدام منحنی فیلتر نیستند.
+    صدای شما صدای شما می‌ماند.</p>
+  </div>
+</section>
+
+<!-- ============================ RECIPES ============================ -->
+<section id="recipes">
+  <div class="sec-head">
+    <span class="eyebrow">12 — Recipes</span>
+    <h2>دستورهای آماده</h2>
+    <p>تنظیمات پیشنهادی برای کارهای رایج.</p>
+  </div>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>می‌خواهم…</th><th>تب</th><th>تنظیمات</th></tr></thead>
+      <tbody>
+        <tr><td>درس ویدیویی آماده کنم</td><td>روتوش ویدیو</td><td>پلتفرم: ویدیوی آموزشی · حذف سکوت: خاموش</td></tr>
+        <tr><td>ریلز اینستاگرام بسازم</td><td>مسترینگ</td><td>پلتفرم: Instagram · امضا: B مدرن</td></tr>
+        <tr><td>پادکست یک‌ساعته منتشر کنم</td><td>موزیک و داکینگ</td><td>پلتفرم: Podcast · داکینگ ۱۵ dB</td></tr>
+        <tr><td>صدایم پرابهت‌تر شود</td><td>کاراکترها</td><td>گوینده‌ی رادیو (زیروبمی دست نمی‌خورد)</td></tr>
+        <tr><td>صدای تیزر سینمایی</td><td>کاراکترها</td><td>دوبلور بم (‎−۳ نیم‌پرده)</td></tr>
+        <tr><td>۵۰ فایل را یک‌جا پردازش کنم</td><td>پایش خودکار</td><td>تنظیمات را در تب اول بگذارید، بعد پایش را روشن کنید</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>خط فرمان</h3>
+  <p>اگر ترجیح می‌دهید بدون رابط گرافیکی کار کنید:</p>
+  <pre><em># مسترینگ ساده برای یوتیوب</em>
+python voice_signature_engine.py -i lecture.mp4 --platform "YouTube"
+
+<em># با کاراکتر گوینده‌ی رادیو</em>
+python voice_signature_engine.py -i voice.wav --character announcer
+
+<em># دیدن همه‌ی گزینه‌ها</em>
+python voice_signature_engine.py --list-platforms
+python voice_signature_engine.py --list-characters
+python voice_signature_engine.py --list-presets</pre>
+</section>
+
+<!-- ============================ TROUBLE ============================ -->
+<section id="trouble">
+  <div class="sec-head">
+    <span class="eyebrow">13 — Troubleshooting</span>
+    <h2>رفع اشکال</h2>
+  </div>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>مشکل</th><th>راه‌حل</th></tr></thead>
+      <tbody>
+        <tr><td>پیام «FFmpeg پیدا نشد»</td>
+            <td>ویندوز: <code>winget install Gyan.FFmpeg</code> — مک: <code>brew install ffmpeg</code>.
+            بعد پنجره را ببندید و دوباره باز کنید.</td></tr>
+        <tr><td>پیام «customtkinter نصب نیست»</td>
+            <td><code>pip install -r requirements.txt</code></td></tr>
+        <tr><td>پنجره باز می‌شود ولی خالی است</td>
+            <td>برنامه را از <code>Start_Studio.bat</code> اجرا کنید تا پیام خطا را ببینید.</td></tr>
+        <tr><td>خروجی خیلی آرام است</td>
+            <td>پلتفرم را چک کنید. EBU R128 عمداً ‎−۲۳ است که برای پخش خانگی خیلی آرام است.</td></tr>
+        <tr><td>پردازش طول می‌کشد</td>
+            <td>طبیعی است: سه بار از کل صدا عبور می‌شود. حدود ۱۰ ثانیه به ازای هر ۲ دقیقه صدا.</td></tr>
+        <tr><td>فایل در پوشه‌ی Failed افتاد</td>
+            <td>لاگ همان صفحه دلیل را می‌گوید. معمولاً فایل خراب است یا تراک صوتی ندارد.</td></tr>
+        <tr><td>می‌خواهم امضای پیش‌فرض را عوض کنم</td>
+            <td>در تب اول از منوی «پروفایل امضا» انتخاب کنید؛ انتخاب شما تا پایان جلسه می‌ماند.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <span class="tag">جایی که فایل‌ها می‌روند</span>
+    <p>اگر پوشه‌ی خروجی را خالی بگذارید، فایل نهایی کنار فایل ورودی در پوشه‌ی
+    <code>processed</code> ساخته می‌شود. لاگ پردازش‌ها در پوشه‌ی داده‌ی کاربر نوشته می‌شود:</p>
+    <pre>Windows:  %LOCALAPPDATA%\TopVoiceAI\
+macOS  :  ~/Library/Application Support/TopVoiceAI/
+Linux  :  ~/.local/share/TopVoiceAI/</pre>
+  </div>
+</section>
+
+<footer>
+  <p>
+    TOPVOICE AI نسخه‌ی ۱٫۱٫۰ — مسترینگ دو-پاس بر پایه‌ی استاندارد EBU R128،
+    با ۴۱ تست خودکار که روی فایل خروجی واقعی اندازه‌گیری می‌کنند.
+    اعدادی که در این راهنما آمده، همان اعدادی است که آن تست‌ها می‌سنجند.
+  </p>
+  <p class="credit">ساخته شده توسط تیم اوراتوس</p>
+</footer>
+
+</div>

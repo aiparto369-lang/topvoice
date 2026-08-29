@@ -43,14 +43,60 @@ APP_NAME = "TOPVOICE AI"
 APP_VERSION = "1.1.0"
 CREDIT = "ساخته شده توسط تیم اوراتوس"
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-DEFAULT_PRESET_DIR = SCRIPT_DIR / "presets"
+# Running from source and running from an installed bundle need different
+# answers to "where do my files live". A bundle's own folder is read-only on
+# both platforms once installed (Program Files, /Applications), so shipped
+# presets are read from there while anything the user creates goes to their
+# own data directory.
+FROZEN = bool(getattr(sys, "frozen", False))
+if FROZEN:
+    BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+    SCRIPT_DIR = Path(sys.executable).parent
+else:
+    SCRIPT_DIR = Path(__file__).resolve().parent
+    BUNDLE_DIR = SCRIPT_DIR
+
+
+def _user_data_dir() -> Path:
+    """Writable per-user location; the install directory may be read-only."""
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
+    target = Path(base) / "TopVoiceAI"
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        return target
+    except OSError:
+        return SCRIPT_DIR
+
+
+USER_DATA_DIR = _user_data_dir()
+
+# Shipped presets are read-only; the wizard and the reference matcher write to
+# the user copy, which takes precedence when both hold the same name.
+DEFAULT_PRESET_DIR = BUNDLE_DIR / "presets"
+USER_PRESET_DIR = USER_DATA_DIR / "presets"
+CHARACTER_PRESET_DIR = DEFAULT_PRESET_DIR / "characters"
+USER_CHARACTER_DIR = USER_PRESET_DIR / "characters"
+
+# Working folders belong beside the app when run from source, and in the user's
+# data directory once installed, where they are certain to be writable.
+AUTO_PROCESS_DIR = (USER_DATA_DIR if FROZEN else SCRIPT_DIR) / "Auto_Process"
 
 # The author's own frozen signature. This is a voice identity, not a setting, so
 # nothing switches away from it on its own: platforms suggest a tone and say why,
 # but applying that suggestion is always a deliberate act.
 DEFAULT_SIGNATURE = "my_voice_signature"
-CHARACTER_PRESET_DIR = DEFAULT_PRESET_DIR / "characters"
+
+
+def writable_preset_dir() -> Path:
+    """Where a newly created preset should be written."""
+    target = USER_PRESET_DIR if FROZEN else DEFAULT_PRESET_DIR
+    target.mkdir(parents=True, exist_ok=True)
+    return target
 
 # loudnorm silently falls back to its dynamic mode whenever linear normalisation
 # would overshoot the true-peak ceiling, and dynamic mode always emits 192 kHz.
@@ -1085,15 +1131,22 @@ class CharacterBuilder:
         return ",".join(parts)
 
 
+def _character_dirs():
+    return [d for d in (USER_CHARACTER_DIR, CHARACTER_PRESET_DIR) if d.is_dir()]
+
+
 def available_characters():
-    if not CHARACTER_PRESET_DIR.is_dir():
-        return []
-    return sorted(p.stem for p in CHARACTER_PRESET_DIR.glob("*.json"))
+    names = set()
+    for folder in _character_dirs():
+        names.update(p.stem for p in folder.glob("*.json"))
+    return sorted(names)
 
 
 def load_character(name):
     """Resolve a character by id, failing with the list rather than a guess."""
-    candidate = CHARACTER_PRESET_DIR / (str(name).strip().lower() + ".json")
+    wanted = str(name).strip().lower() + ".json"
+    candidate = next((d / wanted for d in _character_dirs() if (d / wanted).exists()),
+                     CHARACTER_PRESET_DIR / wanted)
     if not candidate.exists():
         as_path = Path(name)
         if as_path.suffix.lower() == ".json" and as_path.exists():
@@ -1123,32 +1176,30 @@ PRESET_ALIASES = {
 }
 
 
+def _preset_dirs() -> List[Path]:
+    """User presets first: a user copy shadows a shipped one of the same name."""
+    return [d for d in (USER_PRESET_DIR, DEFAULT_PRESET_DIR) if d.is_dir()]
+
+
 def available_presets() -> List[str]:
-    if not DEFAULT_PRESET_DIR.is_dir():
-        return []
-    return sorted(p.stem for p in DEFAULT_PRESET_DIR.glob("*.json"))
+    names = set()
+    for folder in _preset_dirs():
+        names.update(p.stem for p in folder.glob("*.json"))
+    return sorted(names)
+
+
+def find_preset_file(name: str) -> Optional[Path]:
+    for folder in _preset_dirs():
+        candidate = folder / f"{name}.json"
+        if candidate.exists():
+            return candidate
+    return None
 
 
 # =============================================================================
 # Audit log
 # =============================================================================
-def _user_data_dir() -> Path:
-    """Writable per-user location; the install directory may be read-only."""
-    if sys.platform == "win32":
-        base = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
-    elif sys.platform == "darwin":
-        base = Path.home() / "Library" / "Application Support"
-    else:
-        base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
-    target = Path(base) / "TopVoiceAI"
-    try:
-        target.mkdir(parents=True, exist_ok=True)
-        return target
-    except OSError:
-        return SCRIPT_DIR
-
-
-AUDIT_LOG_PATH = _user_data_dir() / "processing_audit_log.jsonl"
+AUDIT_LOG_PATH = USER_DATA_DIR / "processing_audit_log.jsonl"
 AUDIT_LOG_MAX_BYTES = 5 * 1024 * 1024
 
 
@@ -1187,9 +1238,10 @@ class VoiceProcessor:
         so. Silent substitution is worse than an error here.
         """
         if preset_path is None:
-            candidate = DEFAULT_PRESET_DIR / "my_voice_signature.json"
-            if candidate.exists():
+            candidate = find_preset_file(DEFAULT_SIGNATURE)
+            if candidate:
                 return candidate
+            candidate = DEFAULT_PRESET_DIR / f"{DEFAULT_SIGNATURE}.json"
             raise PresetNotFoundError(
                 f"پریست پیش‌فرض پیدا نشد: {candidate}\n"
                 f"پریست‌های موجود: {', '.join(available_presets()) or '(هیچ)'}"
@@ -1201,13 +1253,13 @@ class VoiceProcessor:
 
         key = str(preset_path).strip().lower()
         if key in PRESET_ALIASES:
-            candidate = DEFAULT_PRESET_DIR / PRESET_ALIASES[key]
-            if candidate.exists():
-                return candidate
+            found = find_preset_file(Path(PRESET_ALIASES[key]).stem)
+            if found:
+                return found
 
-        candidate = DEFAULT_PRESET_DIR / f"{key}.json"
-        if candidate.exists():
-            return candidate
+        found = find_preset_file(key)
+        if found:
+            return found
 
         if as_path.exists():
             return as_path.resolve()
@@ -1773,7 +1825,7 @@ class WatchFolderDaemon:
         remove_silence: bool = False,
         poll_interval: float = 2.0,
     ):
-        base = SCRIPT_DIR / "Auto_Process"
+        base = AUTO_PROCESS_DIR
         self.watch_dir = Path(watch_dir or base / "Input").resolve()
         self.output_dir = Path(output_dir or base / "Output").resolve()
         self.archive_dir = Path(archive_dir or base / "Archive").resolve()
@@ -1996,7 +2048,8 @@ def main() -> int:
             report = VoiceAnalyzer.analyze_audio(args.input)
             if args.make_preset:
                 preset = VoiceAnalyzer.build_preset_from_analysis(report, args.make_preset)
-                dest = Path(args.output) if args.output else DEFAULT_PRESET_DIR / f"{args.make_preset}.json"
+                dest = (Path(args.output) if args.output
+                        else writable_preset_dir() / f"{args.make_preset}.json")
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(json.dumps(preset, indent=2, ensure_ascii=False), encoding="utf-8")
                 print(f"پریست ساخته شد: {dest}")
@@ -2061,7 +2114,7 @@ def main() -> int:
             preset = ReferenceMatcher.build_preset(
                 source=args.input, reference=args.match_reference,
                 name=args.match_name, strength=args.match_strength)
-            dest = DEFAULT_PRESET_DIR / f"{args.match_name}.json"
+            dest = writable_preset_dir() / f"{args.match_name}.json"
             dest.write_text(json.dumps(preset, indent=2, ensure_ascii=False), encoding="utf-8")
             print(f"پریست تطبیق ساخته شد: {dest}")
             print(f"  فاصله‌ی تُنال پیش از تطبیق: {before:.2f} dB")
