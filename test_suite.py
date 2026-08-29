@@ -38,7 +38,8 @@ from voice_signature_engine import (
     CONVERTER_CODECS, DEFAULT_PRESET_DIR, DEFAULT_SIGNATURE,
     OUTPUT_SAMPLE_RATE, PLATFORM_PRESETS,
     FFmpegError, PresetNotFoundError, TopVoiceError,
-    CharacterBuilder, FiltergraphBuilder, VoiceAnalyzer, VoiceProcessor,
+    CharacterBuilder, FiltergraphBuilder, ReferenceMatcher, VoiceAnalyzer,
+    VoiceProcessor,
     WatchFolderDaemon, available_characters, load_character,
     available_presets, ensure_ffmpeg, measure_loudness, platform_target,
     probe_media, run_ffmpeg,
@@ -538,6 +539,81 @@ class TopVoiceTests(unittest.TestCase):
         mid, air = (400, 3000), (6000, 12000)
         self.assertGreater(self._tilt(plain, mid, air) - self._tilt(shaped, mid, air),
                            10.0, "the character did not replace the signature's top end")
+
+    # -- reference tonal matching ------------------------------------------
+    def _make_reference(self) -> Path:
+        """The source, re-coloured: thin and bright instead of warm."""
+        ref = self.out("reference.wav")
+        run_ffmpeg(["-i", str(self.voice), "-af",
+                    "equalizer=f=150:t=q:w=1.0:g=-9,"
+                    "equalizer=f=3200:t=q:w=1.0:g=8,"
+                    "equalizer=f=7000:t=q:w=0.9:g=7",
+                    "-c:a", "pcm_f32le", str(ref)])
+        return ref
+
+    def test_37_matching_moves_the_source_toward_the_reference(self):
+        reference = self._make_reference()
+        before = ReferenceMatcher.distance(str(self.voice), str(reference))
+        self.assertGreater(before, 2.0, "the reference is not different enough to test with")
+
+        preset = ReferenceMatcher.build_preset(
+            str(self.voice), str(reference), "test_match", strength=1.0)
+        path = self.out("test_match.json")
+        path.write_text(json.dumps(preset, ensure_ascii=False), encoding="utf-8")
+
+        result = VoiceProcessor(str(path)).process_file(
+            str(self.voice), output_path=str(self.out("matched.wav")),
+            target_lufs=-16.0, output_format="wav", verify_output=False)
+        after = ReferenceMatcher.distance(str(result), str(reference))
+        self.assertLess(after, before * 0.35,
+                        f"matching closed too little of the gap: {before:.2f} -> {after:.2f} dB")
+
+    def test_38_strength_moves_monotonically_toward_the_reference(self):
+        """Overlapping peaking filters sum, so writing the wanted curve straight
+        into the gains overshoots - full strength once landed further away than
+        half. The gains are solved against the overlap instead."""
+        reference = self._make_reference()
+        before = ReferenceMatcher.distance(str(self.voice), str(reference))
+        distances = []
+        for strength in (0.25, 0.5, 1.0):
+            preset = ReferenceMatcher.build_preset(
+                str(self.voice), str(reference), f"m{strength}", strength=strength)
+            path = self.out(f"m{strength}.json")
+            path.write_text(json.dumps(preset, ensure_ascii=False), encoding="utf-8")
+            result = VoiceProcessor(str(path)).process_file(
+                str(self.voice), output_path=str(self.out(f"m{strength}.wav")),
+                target_lufs=-16.0, output_format="wav", verify_output=False)
+            distances.append(ReferenceMatcher.distance(str(result), str(reference)))
+        self.assertLess(distances[0], before)
+        self.assertLess(distances[1], distances[0])
+        self.assertLess(distances[2], distances[1])
+
+    def test_39_the_match_curve_is_bounded_and_declared(self):
+        reference = self._make_reference()
+        preset = ReferenceMatcher.build_preset(
+            str(self.voice), str(reference), "bounded",
+            strength=1.0, max_boost_db=4.0, max_cut_db=5.0)
+        self.assertTrue(preset["match_layer"])
+        for band in preset["match_layer"]:
+            self.assertLessEqual(band["gain"], 4.0 + 1e-6)
+            self.assertGreaterEqual(band["gain"], -5.0 - 1e-6)
+            self.assertIn(band["freq"], ReferenceMatcher.BANDS)
+        # the preset says where it came from, so a shared curve is traceable
+        self.assertEqual(preset["match_source"]["reference_file"], reference.name)
+        self.assertEqual(preset["match_source"]["strength"], 1.0)
+
+    def test_40_the_match_layer_reaches_the_filtergraph(self):
+        preset = json.loads(
+            (DEFAULT_PRESET_DIR / "my_voice_signature.json").read_text(encoding="utf-8"))
+        preset["match_layer"] = [{"freq": 3150.0, "q": 1.6, "gain": 4.0}]
+        graph = FiltergraphBuilder.build_filtergraph(preset)
+        self.assertIn("equalizer=f=3150.0:t=q:w=1.60:g=4.00", graph)
+        run_ffmpeg(["-f", "lavfi", "-i", f"anullsrc=r={SR}:cl=mono",
+                    "-af", graph, "-t", "0.3", "-f", "null", "-"])
+
+    def test_41_matching_rejects_a_file_with_no_audio(self):
+        with self.assertRaises(TopVoiceError):
+            ReferenceMatcher.spectrum(self.silent_video)
 
     # -- watch folder -----------------------------------------------------
     def test_21_watch_folder_quarantines_a_file_it_cannot_process(self):

@@ -38,7 +38,7 @@ from voice_signature_engine import (
     AUDIO_EXTS, VIDEO_EXTS, CONVERTER_CODECS, AUDIT_LOG_PATH,
     DEFAULT_SIGNATURE,
     CancelledError, FFmpegMissingError, TopVoiceError,
-    CharacterBuilder, available_characters, load_character,
+    CharacterBuilder, ReferenceMatcher, available_characters, load_character,
     FiltergraphBuilder, VoiceAnalyzer, VoiceProcessor, WatchFolderDaemon,
     available_presets, ensure_ffmpeg, probe_media,
 )
@@ -1469,6 +1469,41 @@ class TopVoiceStudio(ctk.CTk):
 
         self._action_button(page, "تحلیل صدا و استخراج فرمانت‌ها", lambda: self._run_wizard(False))
         self._action_button(page, "تحلیل و ساخت پریست جدید", lambda: self._run_wizard(True))
+
+        divider = self._card(page)
+        ctk.CTkLabel(
+            divider, anchor="e", justify="right", wraplength=560,
+            text=fa("تطبیق با مرجع:\n"
+                    "یک فایل مرجع بدهید تا تعادل تُنال آن اندازه‌گیری شود و منحنی‌ای ساخته "
+                    "شود که صدای شما را به همان فضا نزدیک کند.\n"
+                    "این کار رنگ صدا را نزدیک می‌کند، نه هویت آن را: اینکه صدا مال چه کسی "
+                    "است از شکل حنجره و واج‌ها و آهنگ کلام می‌آید، نه از منحنی فیلتر."),
+            font=ctk.CTkFont(FONT_FAMILY, F.body), text_color=T.green,
+        ).pack(anchor="e", fill="x", padx=16, pady=10)
+
+        self.entry_ref = self._file_row(
+            page, "فایل مرجع:", "صدایی که می‌خواهید تعادل تُنالش را بگیرید",
+            [("Media", "*.wav *.mp3 *.m4a *.flac *.mp4 *.mov *.mkv"), ("All files", "*.*")],
+            button_text="انتخاب مرجع")
+
+        card = self._card(page)
+        card.grid_columnconfigure(1, weight=1)
+        ctk.CTkLabel(card, text=fa("شدت تطبیق:"), anchor="e", width=112,
+                     font=ctk.CTkFont(FONT_FAMILY, F.label, weight="bold"),
+                     text_color=T.text_hi).grid(row=0, column=3, padx=(10, 12), pady=9, sticky="e")
+        self.slider_match = ctk.CTkSlider(
+            card, from_=10, to=100, number_of_steps=18,
+            progress_color=T.purple, button_color=T.purple,
+            command=lambda v: self.lbl_match.configure(text=f"{v:.0f}%"))
+        self.slider_match.set(80)
+        self.slider_match.grid(row=0, column=1, columnspan=2, padx=8, pady=9, sticky="ew")
+        self.lbl_match = ctk.CTkLabel(card, text="80%", width=58,
+                                      font=ctk.CTkFont(FONT_CODE, F.code), text_color=T.accent)
+        self.lbl_match.grid(row=0, column=0, padx=(14, 6), pady=9)
+
+        self._action_button(page, "اندازه‌گیری مرجع و ساخت پریست تطبیق",
+                            self._run_reference_match)
+
         self.wiz_progress = self._progress(page)
         self.wiz_log = self._log_box(page, 220)
 
@@ -1499,6 +1534,38 @@ class TopVoiceStudio(ctk.CTk):
             return dest
 
         self.run_job(work, self.wiz_log, self.wiz_progress, f"تحلیل {Path(src).name}")
+
+
+    def _run_reference_match(self) -> None:
+        source = self.entry_wiz_in.get().strip()
+        reference = self.entry_ref.get().strip()
+        if not source or not Path(source).exists():
+            messagebox.showwarning(APP_NAME, fa("فایل صدای خودتان را انتخاب کنید."))
+            return
+        if not reference or not Path(reference).exists():
+            messagebox.showwarning(APP_NAME, fa("فایل مرجع را انتخاب کنید."))
+            return
+        name = self.entry_wiz_name.get().strip() or "matched_reference"
+        strength = float(self.slider_match.get()) / 100.0
+
+        def work(report, cancel):
+            report(0.15, "اندازه‌گیری تعادل تُنال هر دو فایل...")
+            before = ReferenceMatcher.distance(source, reference)
+            report(0.45, f"فاصله‌ی تُنال فعلی: {before:.2f} dB")
+            preset = ReferenceMatcher.build_preset(
+                source=source, reference=reference, name=name, strength=strength)
+            dest = DEFAULT_PRESET_DIR / f"{name}.json"
+            dest.write_text(json.dumps(preset, indent=2, ensure_ascii=False), encoding="utf-8")
+            report(0.85, f"{len(preset['match_layer'])} باند نوشته شد:")
+            for band in preset["match_layer"]:
+                self._ui(self._log, self.wiz_log,
+                         f"      {band['freq']:>7.1f} Hz   {band['gain']:+6.2f} dB")
+            report(1.0, f"پریست «{name}» ساخته شد — از منوی پروفایل امضا انتخابش کنید.")
+            self._ui(self._reload_profiles)
+            return dest
+
+        self.run_job(work, self.wiz_log, self.wiz_progress,
+                     f"تطبیق با مرجع {Path(reference).name}")
 
     def _reload_profiles(self) -> None:
         self.profile_keys = available_presets() or ["my_voice_signature"]

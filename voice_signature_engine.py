@@ -706,6 +706,14 @@ class FiltergraphBuilder:
         peaking("presence_formant3_freq_hz", "presence_formant3_q", "presence_formant3_gain_db", ident)
         peaking("presence_formant4_freq_hz", "presence_formant4_q", "presence_formant4_gain_db", ident)
 
+        # A match layer is a free-form band list derived from a reference
+        # recording rather than authored by hand, so it is emitted after the
+        # fixed identity slots and before the dynamics.
+        for band in preset_dict.get("match_layer") or []:
+            filters.append(
+                f"equalizer=f={float(band['freq']):.1f}:t=q:"
+                f"w={float(band['q']):.2f}:g={float(band['gain']):.2f}")
+
         de_i = float(adapt.get("deesser_intensity", 0.35))
         de_m = float(adapt.get("deesser_max_attenuation", 0.5))
         de_f = float(adapt.get("deesser_frequency", 0.5))
@@ -727,6 +735,194 @@ class FiltergraphBuilder:
                 f"stop_threshold={silence_threshold:.1f}dB"
             )
         return ",".join(filters)
+
+
+# =============================================================================
+# Reference tonal matching
+# =============================================================================
+class ReferenceMatcher:
+    """
+    Move a recording toward the tonal balance of a reference.
+
+    This matches *timbre*, not identity. It measures how a reference distributes
+    energy across the spectrum and builds an EQ curve that nudges your own voice
+    toward the same distribution - the technique a mastering engineer uses to sit
+    a mix in the same space as a commercial release. What it cannot do, and does
+    not claim to do, is make one person sound like another: who a voice belongs
+    to is carried by vocal-tract shape, phonetics and prosody, none of which is a
+    filter curve.
+
+    The curve is deliberately coarse and clamped. Half-octave bands cannot chase
+    the fine structure of an individual utterance, which is exactly what should
+    not be copied, and the per-band limit keeps a wildly different reference from
+    destroying the source instead of colouring it.
+    """
+
+    # Half-octave centres across the range that carries speech character.
+    BANDS = (100.0, 140.0, 200.0, 280.0, 400.0, 560.0, 800.0, 1120.0,
+             1600.0, 2240.0, 3150.0, 4500.0, 6300.0, 9000.0)
+    BAND_Q = 1.6
+    ANALYSIS_SECONDS = 120.0
+
+    @staticmethod
+    def spectrum(path: Path, seconds: Optional[float] = None) -> "np.ndarray":
+        """Per-band level in dB, with the overall level removed.
+
+        Only the shape matters here; absolute loudness is the job of the
+        normalisation stage, so the curve is mean-subtracted to keep the two
+        concerns from fighting each other.
+        """
+        info = probe_media(Path(path))
+        if not info["has_audio"]:
+            raise TopVoiceError(f"این فایل هیچ تراک صوتی ندارد: {Path(path).name}")
+
+        take = min(seconds or ReferenceMatcher.ANALYSIS_SECONDS, info["duration"] or 1e9)
+        start = max(0.0, (info["duration"] - take) / 2.0) if info["duration"] > take else 0.0
+        tmp = Path(tempfile.gettempdir()) / f"topvoice_ref_{uuid.uuid4().hex[:8]}.wav"
+        try:
+            run_ffmpeg(["-ss", _dur_arg(start), "-i", str(path), "-t", _dur_arg(take),
+                        "-vn", "-map", "0:a:0", "-ac", "1", "-ar", str(OUTPUT_SAMPLE_RATE),
+                        "-c:a", "pcm_f32le", str(tmp)])
+            data, rate = sf.read(str(tmp), dtype="float32", always_2d=False)
+        finally:
+            if tmp.exists():
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+
+        if data.ndim == 2:
+            data = data.mean(axis=1)
+        if data.size < 4096:
+            raise TopVoiceError("نمونه برای تحلیل طیفی خیلی کوتاه است.")
+
+        freqs, psd = signal.welch(data, rate, nperseg=8192)
+        levels = []
+        for centre in ReferenceMatcher.BANDS:
+            low, high = centre / (2 ** 0.25), centre * (2 ** 0.25)
+            mask = (freqs >= low) & (freqs < high)
+            # Mean per bin, so bands of different width stay comparable.
+            power = psd[mask].mean() if np.any(mask) else 1e-20
+            levels.append(10.0 * np.log10(power + 1e-20))
+        curve = np.asarray(levels, dtype=float)
+        return curve - curve.mean()
+
+    @staticmethod
+    def _overlap_matrix() -> "np.ndarray":
+        """How much each band's filter is felt at every other band's centre.
+
+        Peaking filters at half-octave spacing overlap heavily, so their gains
+        add: asking four neighbouring bands for +6 dB does not produce +6 dB, it
+        produces far more. Writing the wanted curve straight into the gains
+        therefore overshoots - measurably, it made a full-strength match land
+        *further* from the reference than a half-strength one. This matrix is
+        what lets the gains be solved for instead of guessed.
+        """
+        centres = np.asarray(ReferenceMatcher.BANDS, dtype=float)
+        rate = float(OUTPUT_SAMPLE_RATE)
+        matrix = np.zeros((centres.size, centres.size))
+        for j, centre in enumerate(centres):
+            # RBJ peaking biquad at +1 dB, evaluated at every band centre.
+            amp = 10.0 ** (1.0 / 40.0)
+            w0 = 2.0 * np.pi * centre / rate
+            alpha = np.sin(w0) / (2.0 * ReferenceMatcher.BAND_Q)
+            b = np.array([1 + alpha * amp, -2 * np.cos(w0), 1 - alpha * amp])
+            a = np.array([1 + alpha / amp, -2 * np.cos(w0), 1 - alpha / amp])
+            _, response = signal.freqz(b, a, worN=2 * np.pi * centres / rate)
+            matrix[:, j] = 20.0 * np.log10(np.abs(response) + 1e-12)
+        return matrix
+
+    @staticmethod
+    def build_match(
+        source: str,
+        reference: str,
+        strength: float = 1.0,
+        max_boost_db: float = 6.0,
+        max_cut_db: float = 8.0,
+    ) -> List[Dict[str, float]]:
+        """EQ bands that move `source` toward the balance of `reference`."""
+        src = ReferenceMatcher.spectrum(Path(source))
+        ref = ReferenceMatcher.spectrum(Path(reference))
+        wanted = (ref - src) * max(0.0, min(1.0, float(strength)))
+
+        # Smooth first: a jagged target rings, and the fine structure it would be
+        # chasing belongs to one particular utterance rather than to the voice.
+        smoothed = wanted.copy()
+        for i in range(1, len(wanted) - 1):
+            smoothed[i] = 0.25 * wanted[i - 1] + 0.5 * wanted[i] + 0.25 * wanted[i + 1]
+
+        # Solve for gains whose combined response is the wanted curve, with a
+        # small ridge term so neighbouring bands cannot trade huge opposite
+        # gains that happen to cancel at the centres and ring in between.
+        matrix = ReferenceMatcher._overlap_matrix()
+        size = matrix.shape[1]
+        ridge = 0.35
+        gains, *_ = np.linalg.lstsq(
+            np.vstack([matrix, ridge * np.eye(size)]),
+            np.concatenate([smoothed, np.zeros(size)]), rcond=None)
+
+        bands = []
+        for centre, gain in zip(ReferenceMatcher.BANDS, gains):
+            clamped = max(-abs(max_cut_db), min(abs(max_boost_db), float(gain)))
+            if abs(clamped) < 0.25:          # below audibility; do not add a filter
+                continue
+            bands.append({"freq": round(centre, 1),
+                          "q": ReferenceMatcher.BAND_Q,
+                          "gain": round(clamped, 2)})
+        return bands
+
+    @staticmethod
+    def build_preset(
+        source: str,
+        reference: str,
+        name: str,
+        base_preset: Optional[Dict[str, Any]] = None,
+        strength: float = 1.0,
+        max_boost_db: float = 6.0,
+        max_cut_db: float = 8.0,
+    ) -> Dict[str, Any]:
+        """A signature preset carrying the derived curve as its match layer."""
+        bands = ReferenceMatcher.build_match(
+            source, reference, strength=strength,
+            max_boost_db=max_boost_db, max_cut_db=max_cut_db)
+
+        # The default base is deliberately transparent. Measured: the match EQ on
+        # its own closes 86% of the tonal gap, but wrapping it in a normal
+        # signature - a de-esser cutting the very 5-8 kHz the curve is lifting,
+        # a compressor re-colouring level-dependently - dropped that to 27%.
+        # Anything that shapes tone belongs in the curve, not around it.
+        preset = json.loads(json.dumps(base_preset)) if base_preset else {
+            "adaptive_layer": {"highpass_freq_hz": 40, "highpass_poles": 2,
+                               "deesser_intensity": 0.0, "deesser_max_attenuation": 0.5,
+                               "deesser_frequency": 0.5},
+            "voice_identity_layer": {
+                "compression": {"threshold_db": -20.0, "ratio": 1.0, "attack_ms": 25,
+                                "release_ms": 120, "makeup_db": 0.0, "knee_db": 6.0}},
+            "master_layer": {"default_target_lufs": -16.0,
+                             "default_true_peak_dbtp": -1.0, "loudness_range_lra": 7.0},
+        }
+        preset["profile_name"] = name
+        preset["version"] = "1.0.0"
+        preset["author"] = f"{APP_NAME} Reference Matcher"
+        preset["description"] = (
+            f"منحنی تطبیق‌شده با مرجع «{Path(reference).name}». "
+            "تعادل تُنال را نزدیک می‌کند؛ هویت صدا تغییر نمی‌کند.")
+        preset["match_layer"] = bands
+        preset["match_source"] = {
+            "reference_file": Path(reference).name,
+            "strength": round(float(strength), 3),
+            "max_boost_db": float(max_boost_db),
+            "max_cut_db": float(max_cut_db),
+            "bands_written": len(bands),
+        }
+        preset["created_at"] = datetime.date.today().isoformat()
+        return preset
+
+    @staticmethod
+    def distance(a: str, b: str) -> float:
+        """RMS difference between two tonal balances, in dB. Lower is closer."""
+        return float(np.sqrt(np.mean(
+            (ReferenceMatcher.spectrum(Path(a)) - ReferenceMatcher.spectrum(Path(b))) ** 2)))
 
 
 # =============================================================================
@@ -1723,6 +1919,12 @@ def main() -> int:
                         help="اعمال مشخصات کامل یک پلتفرم (بلندی، پیک، دامنه، هدف مونو)")
     parser.add_argument("--list-platforms", action="store_true", help="فهرست پلتفرم‌ها و مشخصاتشان")
     parser.add_argument("--character", help="اعمال یک کاراکتر صوتی به‌جای امضا")
+    parser.add_argument("--match-reference", metavar="FILE",
+                        help="ساخت پریست از روی تعادل تُنال یک فایل مرجع")
+    parser.add_argument("--match-name", metavar="NAME", default="matched_reference",
+                        help="نام پریست ساخته‌شده از مرجع")
+    parser.add_argument("--match-strength", type=float, default=1.0,
+                        help="شدت تطبیق، از ۰ تا ۱ (پیش‌فرض ۱)")
     parser.add_argument("--list-characters", action="store_true",
                         help="فهرست کاراکترهای صوتی موجود")
     parser.add_argument("--platform-signature", action="store_true",
@@ -1851,6 +2053,22 @@ def main() -> int:
 
         if args.character:
             load_character(args.character)        # fail early on a bad name
+
+        if args.match_reference:
+            if not args.input:
+                parser.error("برای تطبیق مرجع، ‎--input لازم است.")
+            before = ReferenceMatcher.distance(args.input, args.match_reference)
+            preset = ReferenceMatcher.build_preset(
+                source=args.input, reference=args.match_reference,
+                name=args.match_name, strength=args.match_strength)
+            dest = DEFAULT_PRESET_DIR / f"{args.match_name}.json"
+            dest.write_text(json.dumps(preset, indent=2, ensure_ascii=False), encoding="utf-8")
+            print(f"پریست تطبیق ساخته شد: {dest}")
+            print(f"  فاصله‌ی تُنال پیش از تطبیق: {before:.2f} dB")
+            print(f"  باندهای نوشته‌شده: {len(preset['match_layer'])}")
+            for band in preset["match_layer"]:
+                print(f"    {band['freq']:>7.1f} Hz  {band['gain']:+6.2f} dB")
+            profile = str(dest)
 
         processor = VoiceProcessor(preset_path=profile)
         for warning in processor.preset_warnings:
