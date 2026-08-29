@@ -1,0 +1,42 @@
+{
+  "name_fa": "پیرمرد خسته",
+  "category": "voice",
+  "kind": "effect",
+  "order": 22,
+  "note_fa": "زیروبمی کمی پایین‌تر، اوج‌های تیز کم‌شده و لرزش خفیف صدا.",
+  "pitch_semitones": -1.5,
+  "formant": "preserved",
+  "band": {
+    "low_pass": 7000
+  },
+  "eq": [
+    {
+      "freq": 180,
+      "q": 0.9,
+      "gain": 2.0
+    },
+    {
+      "freq": 3000,
+      "q": 1.2,
+      "gain": -2.5
+    }
+  ],
+  "modulation": {
+    "vibrato_hz": 5.2,
+    "vibrato_depth": 0.12,
+    "tremolo_hz": 6.5,
+    "tremolo_depth": 0.14
+  },
+  "drive": {
+    "type": "atan",
+    "threshold": 0.85
+  },
+  "compress": {
+    "threshold_db": -19,
+    "ratio": 2.2,
+    "attack_ms": 30,
+    "release_ms": 200,
+    "makeup_db": 2
+  },
+  "id": "old_man"
+}

@@ -50,6 +50,7 @@ DEFAULT_PRESET_DIR = SCRIPT_DIR / "presets"
 # nothing switches away from it on its own: platforms suggest a tone and say why,
 # but applying that suggestion is always a deliberate act.
 DEFAULT_SIGNATURE = "my_voice_signature"
+CHARACTER_PRESET_DIR = DEFAULT_PRESET_DIR / "characters"
 
 # loudnorm silently falls back to its dynamic mode whenever linear normalisation
 # would overshoot the true-peak ceiling, and dynamic mode always emits 192 kHz.
@@ -729,6 +730,188 @@ class FiltergraphBuilder:
 
 
 # =============================================================================
+# Character voices
+# =============================================================================
+class CharacterBuilder:
+    """
+    Turns a declarative character spec into an FFmpeg chain.
+
+    Presets are data, not filter strings: every field is named, range-checked
+    and emitted in a fixed order, so a shared preset cannot smuggle arbitrary
+    filter syntax onto a command line and a malformed one fails with a readable
+    message instead of a parser error.
+
+    Two honesty rules live in the schema rather than in prose. `kind` separates
+    a reproduction of a real signal path - telephone bandwidth is 300-3400 Hz
+    because that is what the telephone network is - from a designed effect. And
+    nothing here claims to change *who* a voice sounds like: pitch and formants
+    move, accent and identity do not, because no filter carries the phonetics
+    that make either.
+    """
+
+    LIMITS = {
+        "pitch_semitones": (-24.0, 24.0),
+        "freq_shift_hz": (-2000.0, 2000.0),
+        "high_pass": (20.0, 20000.0),
+        "low_pass": (20.0, 22000.0),
+        "gain": (-24.0, 24.0),
+        "q": (0.05, 20.0),
+        "freq": (20.0, 20000.0),
+    }
+    DRIVE_TYPES = ("atan", "tanh", "cubic", "exp", "alg", "quintic", "sin", "erf", "asinh", "hard")
+
+    @staticmethod
+    def _clamp(name, value):
+        low, high = CharacterBuilder.LIMITS[name]
+        result = max(low, min(high, float(value)))
+        if abs(result - float(value)) > 1e-9:
+            log.warning("character: %s=%s clamped to %s", name, value, result)
+        return result
+
+    @staticmethod
+    def validate(spec):
+        problems = []
+        if spec.get("formant") not in (None, "preserved", "shifted"):
+            problems.append("formant باید preserved یا shifted باشد.")
+        if spec.get("kind") not in ("authentic", "effect"):
+            problems.append("kind باید authentic یا effect باشد.")
+        band = spec.get("band") or {}
+        hp, lp = band.get("high_pass"), band.get("low_pass")
+        if hp and lp and float(hp) >= float(lp):
+            problems.append(f"باند نامعتبر: high_pass ({hp}) بالاتر از low_pass ({lp}) است.")
+        for entry in spec.get("eq") or []:
+            if not {"freq", "q", "gain"} <= set(entry.keys()):
+                problems.append("هر باند اکولایزر باید freq و q و gain داشته باشد.")
+        drive = spec.get("drive")
+        if drive and str(drive.get("type", "atan")) not in CharacterBuilder.DRIVE_TYPES:
+            problems.append(f"نوع اعوجاج نامعتبر: {drive.get('type')}")
+        return problems
+
+    @staticmethod
+    def build(spec):
+        problems = CharacterBuilder.validate(spec)
+        if problems:
+            raise TopVoiceError("کاراکتر نامعتبر است:\n  - " + "\n  - ".join(problems))
+
+        clamp = CharacterBuilder._clamp
+        parts = []
+
+        semitones = float(spec.get("pitch_semitones") or 0.0)
+        if abs(semitones) > 1e-6:
+            semitones = clamp("pitch_semitones", semitones)
+            # "preserved" leaves the vocal-tract resonances where they were, so
+            # the voice changes register but still reads as a person of the same
+            # size. "shifted" moves them along with the pitch, which is what a
+            # smaller throat actually does - right for a child, wrong for a
+            # narrator who should still sound like an adult.
+            formant = spec.get("formant") or "preserved"
+            parts.append("rubberband=pitch=%.6f:formant=%s:pitchq=quality"
+                         % (2 ** (semitones / 12.0), formant))
+
+        shift = float(spec.get("freq_shift_hz") or 0.0)
+        if abs(shift) > 1e-6:
+            # Additive in hertz, so it breaks the harmonic series instead of
+            # transposing it. That inharmonicity is the point of the robotic
+            # voices, and the reason it must never sit on a pitch target.
+            parts.append("afreqshift=shift=%.2f" % clamp("freq_shift_hz", shift))
+
+        band = spec.get("band") or {}
+        if band.get("high_pass"):
+            parts.append("highpass=f=%.1f:p=2" % clamp("high_pass", band["high_pass"]))
+        if band.get("low_pass"):
+            parts.append("lowpass=f=%.1f:p=2" % clamp("low_pass", band["low_pass"]))
+
+        for entry in spec.get("eq") or []:
+            parts.append("equalizer=f=%.1f:t=q:w=%.2f:g=%.2f"
+                         % (clamp("freq", entry["freq"]), clamp("q", entry["q"]),
+                            clamp("gain", entry["gain"])))
+
+        sub = spec.get("sub_boost")
+        if sub:
+            parts.append("asubboost=dry=%.2f:wet=%.2f:decay=%.2f:feedback=%.2f:cutoff=%.1f"
+                         % (float(sub["dry"]), float(sub["wet"]), float(sub["decay"]),
+                            float(sub["feedback"]), float(sub["cutoff"])))
+
+        exciter = spec.get("exciter")
+        if exciter:
+            parts.append("aexciter=amount=%.2f:blend=%.2f"
+                         % (float(exciter["amount"]), float(exciter["blend"])))
+
+        drive = spec.get("drive")
+        if drive:
+            parts.append("asoftclip=type=%s:threshold=%.3f"
+                         % (str(drive.get("type", "atan")), float(drive["threshold"])))
+
+        crush = spec.get("crush")
+        if crush:
+            bits = max(1, min(64, int(crush.get("bits", 8))))
+            samples = max(1, min(250, int(crush.get("samples", 1))))
+            parts.append("acrusher=bits=%d:samples=%d:mode=log" % (bits, samples))
+
+        modulation = spec.get("modulation") or {}
+        if modulation.get("vibrato_hz"):
+            parts.append("vibrato=f=%.2f:d=%.3f"
+                         % (float(modulation["vibrato_hz"]),
+                            float(modulation.get("vibrato_depth", 0.1))))
+        if modulation.get("tremolo_hz"):
+            parts.append("tremolo=f=%.2f:d=%.3f"
+                         % (float(modulation["tremolo_hz"]),
+                            float(modulation.get("tremolo_depth", 0.1))))
+
+        phaser = spec.get("phaser")
+        if phaser:
+            parts.append("aphaser=in_gain=%.2f:out_gain=%.2f:delay=%.2f:decay=%.2f:speed=%.2f"
+                         % (float(phaser["in_gain"]), float(phaser["out_gain"]),
+                            float(phaser["delay"]), float(phaser["decay"]),
+                            float(phaser["speed"])))
+
+        flanger = spec.get("flanger")
+        if flanger:
+            parts.append("flanger=delay=%.2f:depth=%.2f:speed=%.2f"
+                         % (float(flanger["delay"]), float(flanger["depth"]),
+                            float(flanger["speed"])))
+
+        for echo in spec.get("echo") or []:
+            parts.append("aecho=0.8:0.88:%.0f:%.2f"
+                         % (float(echo["delay_ms"]), float(echo["decay"])))
+
+        comp = spec.get("compress")
+        if comp:
+            parts.append("acompressor=threshold=%.1fdB:ratio=%.2f:attack=%.1f:"
+                         "release=%.1f:makeup=%.1fdB"
+                         % (float(comp["threshold_db"]), float(comp["ratio"]),
+                            float(comp["attack_ms"]), float(comp["release_ms"]),
+                            float(comp.get("makeup_db", 0))))
+
+        # Several of these chains add gain deliberately; the limiter keeps the
+        # result inside the box before loudness normalisation measures it.
+        parts.append("alimiter=limit=-1.0dB:level=disabled")
+        return ",".join(parts)
+
+
+def available_characters():
+    if not CHARACTER_PRESET_DIR.is_dir():
+        return []
+    return sorted(p.stem for p in CHARACTER_PRESET_DIR.glob("*.json"))
+
+
+def load_character(name):
+    """Resolve a character by id, failing with the list rather than a guess."""
+    candidate = CHARACTER_PRESET_DIR / (str(name).strip().lower() + ".json")
+    if not candidate.exists():
+        as_path = Path(name)
+        if as_path.suffix.lower() == ".json" and as_path.exists():
+            candidate = as_path
+        else:
+            raise PresetNotFoundError(
+                "کاراکتر «%s» پیدا نشد.\nکاراکترهای موجود: %s"
+                % (name, ", ".join(available_characters()) or "(هیچ)"))
+    spec = json.loads(candidate.read_text(encoding="utf-8"))
+    spec.setdefault("id", candidate.stem)
+    return spec
+
+
+# =============================================================================
 # Preset resolution
 # =============================================================================
 PRESET_ALIASES = {
@@ -859,6 +1042,7 @@ class VoiceProcessor:
         target_tp: float = -1.0,
         target_lra: float = 7.0,
         mono_lufs: Optional[float] = None,
+        character: Optional[str] = None,
         output_format: str = "both",
         remove_silence: bool = False,
         silence_dur: float = 0.8,
@@ -876,6 +1060,7 @@ class VoiceProcessor:
             return self.process_video(
                 video_path=str(input_obj), output_path=output_path, target_lufs=target_lufs,
                 target_tp=target_tp, target_lra=target_lra, mono_lufs=mono_lufs,
+                character=character,
                 remove_silence=remove_silence, silence_dur=silence_dur,
                 silence_thresh=silence_thresh, denoise=denoise,
                 progress_callback=progress_callback, cancel=cancel,
@@ -901,10 +1086,30 @@ class VoiceProcessor:
             output_obj.parent.mkdir(parents=True, exist_ok=True)
 
         targets = self._render_targets(output_obj, output_format)
-        filtergraph = FiltergraphBuilder.build_filtergraph(
-            self.preset, remove_silence=remove_silence, silence_duration=silence_dur,
-            silence_threshold=silence_thresh, denoise=denoise,
-        )
+
+        if character:
+            # A character owns the tone completely, so it replaces the signature
+            # chain rather than stacking on it: running a de-esser and presence
+            # lift into a 300-3400 Hz telephone band would fight the very thing
+            # the character exists to produce. Loudness normalisation still runs
+            # afterwards, so a character render meets the platform spec like any
+            # other.
+            spec = load_character(character)
+            filtergraph = f"aresample={OUTPUT_SAMPLE_RATE}:resampler=soxr"
+            if denoise:
+                filtergraph += ",afftdn=nr=12:nf=-45:tn=1"
+            filtergraph += "," + CharacterBuilder.build(spec)
+            if remove_silence:
+                filtergraph += (f",silenceremove=stop_periods=-1:"
+                                f"stop_duration={silence_dur:.2f}:"
+                                f"stop_threshold={silence_thresh:.1f}dB")
+            log.info("character '%s' (%s) replaces the signature chain",
+                     spec.get("id", character), spec.get("kind"))
+        else:
+            filtergraph = FiltergraphBuilder.build_filtergraph(
+                self.preset, remove_silence=remove_silence, silence_duration=silence_dur,
+                silence_threshold=silence_thresh, denoise=denoise,
+            )
 
         def emit(fraction: float, message: str) -> None:
             if progress_callback:
@@ -985,7 +1190,7 @@ class VoiceProcessor:
                 log.warning("output drifted from target: %s", verified)
 
         self._write_audit_log(input_obj, primary, target_lufs, target_tp, target_lra,
-                              norm_params, verified)
+                              norm_params, verified, character=character)
         emit(1.0, "مسترینگ صدا با موفقیت انجام شد ✅")
         return primary
 
@@ -1049,6 +1254,7 @@ class VoiceProcessor:
         target_tp: float = -1.5,
         target_lra: float = 7.0,
         mono_lufs: Optional[float] = None,
+        character: Optional[str] = None,
         remove_silence: bool = False,
         silence_dur: float = 0.8,
         silence_thresh: float = -38.0,
@@ -1119,7 +1325,7 @@ class VoiceProcessor:
             self.process_file(
                 input_path=str(temp_audio), output_path=str(temp_mastered),
                 target_lufs=target_lufs, target_tp=target_tp, target_lra=target_lra,
-                mono_lufs=mono_lufs, output_format="wav",
+                mono_lufs=mono_lufs, character=character, output_format="wav",
                 remove_silence=False, denoise=denoise, verify_output=False,
                 progress_callback=lambda f, m: emit(0.18 + 0.42 * f, m),
                 cancel=cancel,
@@ -1322,13 +1528,15 @@ class VoiceProcessor:
     def _write_audit_log(
         self, input_path: Path, output_path: Path, target_lufs: float, target_tp: float,
         target_lra: float, norm_params: Dict[str, Any], verified: Optional[Dict[str, float]],
+        character: Optional[str] = None,
     ) -> None:
         record = {
             "timestamp": datetime.datetime.now().isoformat(timespec="seconds"),
             "app_version": APP_VERSION,
             "input_file": input_path.name,
             "output_file": output_path.name,
-            "profile_name": self.preset.get("profile_name"),
+            "character": character,
+            "profile_name": None if character else self.preset.get("profile_name"),
             "profile_version": self.preset.get("version"),
             "target_lufs": target_lufs,
             "target_tp": target_tp,
@@ -1365,6 +1573,7 @@ class WatchFolderDaemon:
         target_tp: float = -1.5,
         target_lra: float = 7.0,
         mono_lufs: Optional[float] = None,
+        character: Optional[str] = None,
         remove_silence: bool = False,
         poll_interval: float = 2.0,
     ):
@@ -1380,6 +1589,7 @@ class WatchFolderDaemon:
         self.target_tp = target_tp
         self.target_lra = target_lra
         self.mono_lufs = mono_lufs
+        self.character = character
         self.remove_silence = remove_silence
         self.poll_interval = poll_interval
         self.running = False
@@ -1426,7 +1636,7 @@ class WatchFolderDaemon:
                 video_path=str(file_path), output_path=str(out_file),
                 target_lufs=self.target_lufs, target_tp=self.target_tp,
                 target_lra=self.target_lra, mono_lufs=self.mono_lufs,
-                remove_silence=self.remove_silence,
+                character=self.character, remove_silence=self.remove_silence,
             )
         else:
             out_file = self.output_dir / f"{file_path.stem}_Mastered.mp3"
@@ -1434,7 +1644,8 @@ class WatchFolderDaemon:
                 input_path=str(file_path), output_path=str(out_file),
                 target_lufs=self.target_lufs, target_tp=self.target_tp,
                 target_lra=self.target_lra, mono_lufs=self.mono_lufs,
-                output_format="both", remove_silence=self.remove_silence,
+                character=self.character, output_format="both",
+                remove_silence=self.remove_silence,
             )
         self._move_aside(file_path, self.archive_dir)
         log_cb(f"[پایش] مسترینگ تکمیل شد: {out_file.name}")
@@ -1511,6 +1722,9 @@ def main() -> int:
     parser.add_argument("--platform", choices=list(PLATFORM_PRESETS),
                         help="اعمال مشخصات کامل یک پلتفرم (بلندی، پیک، دامنه، هدف مونو)")
     parser.add_argument("--list-platforms", action="store_true", help="فهرست پلتفرم‌ها و مشخصاتشان")
+    parser.add_argument("--character", help="اعمال یک کاراکتر صوتی به‌جای امضا")
+    parser.add_argument("--list-characters", action="store_true",
+                        help="فهرست کاراکترهای صوتی موجود")
     parser.add_argument("--platform-signature", action="store_true",
                         help="به‌جای امضای شخصی، از امضای پیشنهادی پلتفرم استفاده کن")
     parser.add_argument("-f", "--format", choices=["wav", "mp3", "both"], default="both")
@@ -1535,6 +1749,25 @@ def main() -> int:
         return 2
 
     try:
+        if args.list_characters:
+            groups = {}
+            for name in available_characters():
+                spec = load_character(name)
+                groups.setdefault(spec.get("category", "other"), []).append(spec)
+            titles = {"authentic": "بازتولید مسیرهای واقعی سیگنال",
+                      "voice": "شخصیت گوینده", "fantasy": "فانتزی",
+                      "digital": "دیجیتال و رباتیک"}
+            for category, specs in groups.items():
+                print()
+                print(titles.get(category, category))
+                for spec in sorted(specs, key=lambda x: x.get("order", 999)):
+                    tag = "واقعی" if spec["kind"] == "authentic" else "جلوه"
+                    pitch = spec.get("pitch_semitones")
+                    pitch_txt = f"  [{pitch:+g} نیم‌پرده]" if pitch else ""
+                    print(f"  {spec['id']:16s} {spec['name_fa']}{pitch_txt}  ({tag})")
+                    print(f"                   {spec['note_fa']}")
+            return 0
+
         if args.list_platforms:
             for name, spec in PLATFORM_PRESETS.items():
                 tag = {"published": "استاندارد منتشرشده",
@@ -1616,6 +1849,9 @@ def main() -> int:
         if profile is None:
             profile = DEFAULT_SIGNATURE
 
+        if args.character:
+            load_character(args.character)        # fail early on a bad name
+
         processor = VoiceProcessor(preset_path=profile)
         for warning in processor.preset_warnings:
             print(f"هشدار پریست: {warning}", file=sys.stderr)
@@ -1628,7 +1864,7 @@ def main() -> int:
             out = processor.process_video(
                 video_path=str(inp), output_path=args.output, target_lufs=target_lufs,
                 target_tp=target_tp, target_lra=target_lra, mono_lufs=mono_lufs,
-                remove_silence=args.remove_silence,
+                character=args.character, remove_silence=args.remove_silence,
                 denoise=args.denoise, bgm_path=args.bgm, bgm_volume=args.bgm_level,
                 bgm_ducking_db=args.duck_db, progress_callback=report,
             )
@@ -1636,7 +1872,7 @@ def main() -> int:
             out = processor.process_file(
                 input_path=str(inp), output_path=args.output, target_lufs=target_lufs,
                 target_tp=target_tp, target_lra=target_lra, mono_lufs=mono_lufs,
-                output_format=args.format,
+                character=args.character, output_format=args.format,
                 remove_silence=args.remove_silence, denoise=args.denoise,
                 progress_callback=report,
             )

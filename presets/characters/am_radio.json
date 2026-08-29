@@ -1,0 +1,23 @@
+{
+  "name_fa": "رادیو AM",
+  "category": "authentic",
+  "kind": "authentic",
+  "order": 11,
+  "note_fa": "پهنای باند محدود و فشرده‌سازی سنگین رادیوی موج متوسط.",
+  "band": {
+    "high_pass": 200,
+    "low_pass": 4500
+  },
+  "compress": {
+    "threshold_db": -20,
+    "ratio": 6,
+    "attack_ms": 3,
+    "release_ms": 60,
+    "makeup_db": 4
+  },
+  "drive": {
+    "type": "atan",
+    "threshold": 0.7
+  },
+  "id": "am_radio"
+}

@@ -1,0 +1,27 @@
+{
+  "name_fa": "کودک",
+  "category": "voice",
+  "kind": "effect",
+  "order": 23,
+  "note_fa": "شش نیم‌پرده بالاتر با جابه‌جایی فرمانت — حنجره‌ی کوچک‌تر هر دو را بالا می‌برد.",
+  "pitch_semitones": 6,
+  "formant": "shifted",
+  "band": {
+    "high_pass": 180
+  },
+  "eq": [
+    {
+      "freq": 3400,
+      "q": 1.0,
+      "gain": 2.5
+    }
+  ],
+  "compress": {
+    "threshold_db": -20,
+    "ratio": 2.5,
+    "attack_ms": 12,
+    "release_ms": 120,
+    "makeup_db": 2
+  },
+  "id": "child"
+}

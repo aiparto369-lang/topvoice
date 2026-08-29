@@ -1,0 +1,31 @@
+{
+  "name_fa": "پیشگوی سایبری",
+  "category": "digital",
+  "kind": "effect",
+  "order": 42,
+  "note_fa": "بم با درخشش ناهماهنگ ظریف و طنین بلند.",
+  "pitch_semitones": -3,
+  "formant": "preserved",
+  "freq_shift_hz": -7,
+  "phaser": {
+    "in_gain": 0.5,
+    "out_gain": 0.8,
+    "delay": 3,
+    "decay": 0.5,
+    "speed": 0.4
+  },
+  "echo": [
+    {
+      "delay_ms": 120,
+      "decay": 0.4
+    }
+  ],
+  "compress": {
+    "threshold_db": -22,
+    "ratio": 4,
+    "attack_ms": 10,
+    "release_ms": 200,
+    "makeup_db": 3
+  },
+  "id": "cyber_oracle"
+}

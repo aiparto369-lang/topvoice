@@ -1,0 +1,27 @@
+{
+  "name_fa": "صفحه گرامافون",
+  "category": "authentic",
+  "kind": "authentic",
+  "order": 16,
+  "note_fa": "پهنای باند صفحه‌ی وینیل با لرزش آرام موتور (wow).",
+  "band": {
+    "high_pass": 130,
+    "low_pass": 5200
+  },
+  "modulation": {
+    "vibrato_hz": 0.9,
+    "vibrato_depth": 0.06
+  },
+  "drive": {
+    "type": "atan",
+    "threshold": 0.75
+  },
+  "compress": {
+    "threshold_db": -21,
+    "ratio": 4,
+    "attack_ms": 10,
+    "release_ms": 110,
+    "makeup_db": 3
+  },
+  "id": "vintage_vinyl"
+}

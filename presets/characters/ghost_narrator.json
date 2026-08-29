@@ -1,0 +1,37 @@
+{
+  "name_fa": "راوی تاریک",
+  "category": "fantasy",
+  "kind": "effect",
+  "order": 32,
+  "note_fa": "کمی بم، اوج‌های نرم، فِیزر آرام و طنین بلند — برای روایت رازآلود.",
+  "pitch_semitones": -2,
+  "formant": "preserved",
+  "band": {
+    "low_pass": 6500
+  },
+  "phaser": {
+    "in_gain": 0.4,
+    "out_gain": 0.75,
+    "delay": 3.5,
+    "decay": 0.45,
+    "speed": 0.25
+  },
+  "echo": [
+    {
+      "delay_ms": 180,
+      "decay": 0.45
+    }
+  ],
+  "modulation": {
+    "tremolo_hz": 3.2,
+    "tremolo_depth": 0.1
+  },
+  "compress": {
+    "threshold_db": -23,
+    "ratio": 3,
+    "attack_ms": 25,
+    "release_ms": 280,
+    "makeup_db": 3
+  },
+  "id": "ghost_narrator"
+}

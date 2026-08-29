@@ -1,0 +1,33 @@
+{
+  "name_fa": "دوبلور بم / تیزر سینما",
+  "category": "voice",
+  "kind": "effect",
+  "order": 21,
+  "note_fa": "سه نیم‌پرده پایین‌تر با حفظ فرمانت، پس صدا بم می‌شود ولی انسانی می‌ماند.",
+  "pitch_semitones": -3,
+  "formant": "preserved",
+  "eq": [
+    {
+      "freq": 95,
+      "q": 0.8,
+      "gain": 4.5
+    },
+    {
+      "freq": 2600,
+      "q": 1.1,
+      "gain": 2.0
+    }
+  ],
+  "compress": {
+    "threshold_db": -22,
+    "ratio": 4,
+    "attack_ms": 15,
+    "release_ms": 180,
+    "makeup_db": 3
+  },
+  "exciter": {
+    "amount": 1.5,
+    "blend": 2
+  },
+  "id": "deep_trailer"
+}

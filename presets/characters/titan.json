@@ -1,0 +1,30 @@
+{
+  "name_fa": "غول",
+  "category": "fantasy",
+  "kind": "effect",
+  "order": 30,
+  "note_fa": "هفت نیم‌پرده پایین با زیرصدای تقویت‌شده و طنین بزرگ.",
+  "pitch_semitones": -7,
+  "formant": "preserved",
+  "sub_boost": {
+    "dry": 0.8,
+    "wet": 0.6,
+    "decay": 0.6,
+    "feedback": 0.6,
+    "cutoff": 110
+  },
+  "echo": [
+    {
+      "delay_ms": 70,
+      "decay": 0.35
+    }
+  ],
+  "compress": {
+    "threshold_db": -24,
+    "ratio": 5,
+    "attack_ms": 20,
+    "release_ms": 250,
+    "makeup_db": 3
+  },
+  "id": "titan"
+}

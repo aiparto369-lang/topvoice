@@ -1,0 +1,38 @@
+{
+  "name_fa": "مکا / زره‌پوش",
+  "category": "digital",
+  "kind": "effect",
+  "order": 41,
+  "note_fa": "بم و فلزی، با دو تشدید باریک که حس بدنه‌ی فلزی می‌دهد.",
+  "pitch_semitones": -5,
+  "formant": "preserved",
+  "crush": {
+    "bits": 7,
+    "samples": 4
+  },
+  "eq": [
+    {
+      "freq": 800,
+      "q": 2.5,
+      "gain": 6
+    },
+    {
+      "freq": 2200,
+      "q": 2.5,
+      "gain": 5
+    }
+  ],
+  "flanger": {
+    "delay": 1.5,
+    "depth": 2,
+    "speed": 0.5
+  },
+  "compress": {
+    "threshold_db": -22,
+    "ratio": 5,
+    "attack_ms": 4,
+    "release_ms": 70,
+    "makeup_db": 4
+  },
+  "id": "mecha"
+}

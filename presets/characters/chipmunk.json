@@ -1,0 +1,20 @@
+{
+  "name_fa": "سنجابی",
+  "category": "voice",
+  "kind": "effect",
+  "order": 24,
+  "note_fa": "یک اکتاو بالاتر، کارتونی و اغراق‌شده.",
+  "pitch_semitones": 12,
+  "formant": "shifted",
+  "band": {
+    "high_pass": 250
+  },
+  "compress": {
+    "threshold_db": -20,
+    "ratio": 3,
+    "attack_ms": 8,
+    "release_ms": 90,
+    "makeup_db": 2
+  },
+  "id": "chipmunk"
+}

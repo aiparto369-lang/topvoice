@@ -1,0 +1,31 @@
+{
+  "name_fa": "گوینده‌ی رادیو",
+  "category": "voice",
+  "kind": "effect",
+  "order": 20,
+  "note_fa": "بدون تغییر زیروبمی: فقط بدنه، درخشندگی و فشرده‌سازی گوینده‌ی حرفه‌ای.",
+  "eq": [
+    {
+      "freq": 110,
+      "q": 0.7,
+      "gain": 3.5
+    },
+    {
+      "freq": 2800,
+      "q": 1.0,
+      "gain": 3.0
+    }
+  ],
+  "exciter": {
+    "amount": 2.5,
+    "blend": 3
+  },
+  "compress": {
+    "threshold_db": -24,
+    "ratio": 4.5,
+    "attack_ms": 8,
+    "release_ms": 120,
+    "makeup_db": 4
+  },
+  "id": "announcer"
+}

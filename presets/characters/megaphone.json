@@ -1,0 +1,29 @@
+{
+  "name_fa": "بلندگوی دستی",
+  "category": "authentic",
+  "kind": "authentic",
+  "order": 14,
+  "note_fa": "تشدید میانی، اعوجاج بلندگوی بوقی و بازتاب کوتاه.",
+  "band": {
+    "high_pass": 500,
+    "low_pass": 3000
+  },
+  "eq": [
+    {
+      "freq": 1600,
+      "q": 1.2,
+      "gain": 8
+    }
+  ],
+  "drive": {
+    "type": "tanh",
+    "threshold": 0.35
+  },
+  "echo": [
+    {
+      "delay_ms": 26,
+      "decay": 0.28
+    }
+  ],
+  "id": "megaphone"
+}

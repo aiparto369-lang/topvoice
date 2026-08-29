@@ -1,0 +1,37 @@
+{
+  "name_fa": "اهریمن",
+  "category": "fantasy",
+  "kind": "effect",
+  "order": 31,
+  "note_fa": "ده نیم‌پرده پایین، زیرصدای سنگین و اشباع تیره.",
+  "pitch_semitones": -10,
+  "formant": "preserved",
+  "band": {
+    "low_pass": 5500
+  },
+  "sub_boost": {
+    "dry": 0.9,
+    "wet": 0.8,
+    "decay": 0.7,
+    "feedback": 0.75,
+    "cutoff": 90
+  },
+  "drive": {
+    "type": "tanh",
+    "threshold": 0.55
+  },
+  "echo": [
+    {
+      "delay_ms": 90,
+      "decay": 0.35
+    }
+  ],
+  "compress": {
+    "threshold_db": -24,
+    "ratio": 6,
+    "attack_ms": 15,
+    "release_ms": 260,
+    "makeup_db": 4
+  },
+  "id": "demon"
+}

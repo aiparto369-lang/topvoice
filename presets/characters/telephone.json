@@ -1,0 +1,23 @@
+{
+  "name_fa": "تلفن گویا / IVR",
+  "category": "authentic",
+  "kind": "authentic",
+  "order": 10,
+  "note_fa": "باند ۳۰۰ تا ۳۴۰۰ هرتز، همان محدوده‌ی استاندارد تلفن (G.711).",
+  "band": {
+    "high_pass": 300,
+    "low_pass": 3400
+  },
+  "compress": {
+    "threshold_db": -18,
+    "ratio": 4,
+    "attack_ms": 5,
+    "release_ms": 80,
+    "makeup_db": 3
+  },
+  "crush": {
+    "bits": 10,
+    "samples": 1
+  },
+  "id": "telephone"
+}

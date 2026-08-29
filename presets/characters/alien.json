@@ -1,0 +1,25 @@
+{
+  "name_fa": "بیگانه",
+  "category": "digital",
+  "kind": "effect",
+  "order": 43,
+  "note_fa": "جابه‌جایی فرکانسی زیاد: هارمونی طبیعی صدا کاملاً به‌هم می‌ریزد.",
+  "freq_shift_hz": -120,
+  "modulation": {
+    "vibrato_hz": 7,
+    "vibrato_depth": 0.35
+  },
+  "flanger": {
+    "delay": 4,
+    "depth": 6,
+    "speed": 1.6
+  },
+  "compress": {
+    "threshold_db": -20,
+    "ratio": 3.5,
+    "attack_ms": 8,
+    "release_ms": 90,
+    "makeup_db": 3
+  },
+  "id": "alien"
+}

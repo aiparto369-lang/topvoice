@@ -38,6 +38,7 @@ from voice_signature_engine import (
     AUDIO_EXTS, VIDEO_EXTS, CONVERTER_CODECS, AUDIT_LOG_PATH,
     DEFAULT_SIGNATURE,
     CancelledError, FFmpegMissingError, TopVoiceError,
+    CharacterBuilder, available_characters, load_character,
     FiltergraphBuilder, VoiceAnalyzer, VoiceProcessor, WatchFolderDaemon,
     available_presets, ensure_ffmpeg, probe_media,
 )
@@ -356,6 +357,7 @@ class TopVoiceStudio(ctk.CTk):
     NAV = (
         ("voice", "مسترینگ صدای گوینده", "Audio Mastering"),
         ("video", "روتوش صدای ویدیو", "Video Voice Retouch"),
+        ("character", "کاراکترهای صدا", "Voice Characters"),
         ("ducking", "موزیک و داکینگ هوشمند", "Smart Sidechain BGM"),
         ("converter", "مبدل فرمت‌های صوتی", "Media Converter"),
         ("watch", "پایش خودکار پوشه", "Zero-Click Watch"),
@@ -716,6 +718,7 @@ class TopVoiceStudio(ctk.CTk):
         self.pages: Dict[str, ctk.CTkScrollableFrame] = {}
         for tab_id, builder in (
             ("voice", self._page_voice), ("video", self._page_video),
+            ("character", self._page_character),
             ("ducking", self._page_ducking), ("converter", self._page_converter),
             ("watch", self._page_watch), ("wizard", self._page_wizard),
         ):
@@ -1067,6 +1070,148 @@ class TopVoiceStudio(ctk.CTk):
                 progress_callback=report, cancel=cancel)
 
         self.run_job(work, self.video_log, self.video_progress, f"روتوش {src_path.name}")
+
+
+    # ------------------------------------------------------------------
+    # page: voice characters
+    # ------------------------------------------------------------------
+    CATEGORY_TITLES = {
+        "authentic": "بازتولید مسیرهای واقعی سیگنال",
+        "voice": "شخصیت گوینده",
+        "fantasy": "فانتزی",
+        "digital": "دیجیتال و رباتیک",
+    }
+
+    def _page_character(self, page) -> None:
+        note = self._card(page)
+        ctk.CTkLabel(
+            note, anchor="e", justify="right", wraplength=560,
+            text=fa("کاراکتر، کل رنگ صدا را در دست می‌گیرد و جای امضا را می‌گیرد.\n"
+                    "بلندی خروجی همچنان با مشخصات پلتفرم انتخابی تنظیم می‌شود."),
+            font=ctk.CTkFont(FONT_FAMILY, F.body), text_color=T.green,
+        ).pack(anchor="e", fill="x", padx=16, pady=10)
+
+        self.entry_char_in = self._file_row(
+            page, "فایل ورودی:", "صوت یا ویدیو",
+            [("Media", "*.wav *.mp3 *.m4a *.flac *.mp4 *.mov *.mkv *.webm"), ("All files", "*.*")],
+            on_pick=lambda p: self._show_media_info(p, self.lbl_char_info))
+        self.lbl_char_info = ctk.CTkLabel(page, text="", anchor="e",
+                                          font=ctk.CTkFont(FONT_CODE, F.small),
+                                          text_color=T.text_med)
+        self.lbl_char_info.pack(fill="x", padx=6, pady=(0, 2))
+
+        # Characters are grouped by what they are, and each row says whether it
+        # reproduces a real signal path or is a designed effect. The distinction
+        # is the honest part of the feature and belongs on screen, not in a doc.
+        self.character_specs = {}
+        for name in available_characters():
+            try:
+                self.character_specs[name] = load_character(name)
+            except Exception as exc:
+                log.warning("skipping character %s: %s", name, exc)
+
+        card = self._card(page)
+        card.grid_columnconfigure(0, weight=1)
+        ctk.CTkLabel(card, text=fa("کاراکتر:"), anchor="e", width=112,
+                     font=ctk.CTkFont(FONT_FAMILY, F.label, weight="bold"),
+                     text_color=T.accent).grid(row=0, column=1, padx=(10, 12), pady=9, sticky="e")
+
+        self.char_labels = {}
+        values = []
+        for spec in sorted(self.character_specs.values(),
+                           key=lambda x: (x.get("order", 999))):
+            badge = "واقعی" if spec["kind"] == "authentic" else "جلوه"
+            label = fa(f"{spec['name_fa']}  ·  {badge}")
+            self.char_labels[label] = spec["id"]
+            values.append(label)
+        if not values:
+            values = [fa("(کاراکتری یافت نشد)")]
+
+        self.combo_character = ctk.CTkComboBox(
+            card, height=38, values=values, justify="right",
+            font=ctk.CTkFont(FONT_FAMILY, F.body), fg_color=T.input_bg,
+            border_color=T.border, button_color=T.btn, button_hover_color=T.btn_hover,
+            command=self._on_character)
+        self.combo_character.set(values[0])
+        self.combo_character.grid(row=0, column=0, padx=(14, 8), pady=9, sticky="ew")
+
+        self.lbl_char_note = ctk.CTkLabel(
+            card, text="", anchor="e", justify="right", wraplength=520,
+            font=ctk.CTkFont(FONT_FAMILY, F.small), text_color=T.text_med)
+        self.lbl_char_note.grid(row=1, column=0, columnspan=2, padx=14, pady=(2, 4), sticky="ew")
+
+        self.lbl_char_detail = ctk.CTkLabel(
+            card, text="", anchor="e", font=ctk.CTkFont(FONT_CODE, F.code),
+            text_color=T.text_hi)
+        self.lbl_char_detail.grid(row=2, column=0, columnspan=2, padx=14, pady=(0, 10), sticky="ew")
+
+        self.entry_char_out = self._dir_row(page, "پوشه‌ی خروجی:")
+        self._action_button(page, "اعمال کاراکتر", self._run_character)
+        self.char_progress = self._progress(page)
+        self.char_log = self._log_box(page, 150)
+        self._on_character(values[0])
+
+    def _on_character(self, label: str) -> None:
+        spec = self.character_specs.get(self.char_labels.get(label, ""))
+        if not spec:
+            return
+        self.lbl_char_note.configure(text=fa(spec.get("note_fa", "")))
+
+        bits = []
+        pitch = spec.get("pitch_semitones")
+        if pitch:
+            formant = spec.get("formant", "preserved")
+            bits.append(f"pitch {pitch:+g} st ({formant})")
+        band = spec.get("band") or {}
+        if band.get("high_pass") or band.get("low_pass"):
+            bits.append(f"band {band.get('high_pass', 20):.0f}-{band.get('low_pass', 20000):.0f} Hz")
+        if spec.get("freq_shift_hz"):
+            bits.append(f"freq shift {spec['freq_shift_hz']:+g} Hz")
+        if spec.get("crush"):
+            bits.append(f"crush {spec['crush']['bits']} bit")
+        if spec.get("echo"):
+            bits.append(f"{len(spec['echo'])} echo")
+        kind = "بازتولید واقعی" if spec["kind"] == "authentic" else "جلوه‌ی طراحی‌شده"
+        self.lbl_char_detail.configure(
+            text=f"[{kind}]   " + "   |   ".join(bits) if bits else f"[{kind}]")
+
+    def _run_character(self) -> None:
+        src = self.entry_char_in.get().strip()
+        if not src or not Path(src).exists():
+            messagebox.showwarning(APP_NAME, fa("لطفاً ابتدا یک فایل معتبر انتخاب کنید."))
+            return
+        character = self.char_labels.get(self.combo_character.get())
+        if not character:
+            messagebox.showwarning(APP_NAME, fa("کاراکتری انتخاب نشده است."))
+            return
+
+        spec = PLATFORM_PRESETS.get(self.combo_platform.get(), {})
+        target_lufs = spec.get("target_lufs", -16.0)
+        target_tp = spec.get("target_tp", -1.0)
+        target_lra = spec.get("target_lra", 7.0)
+        mono_lufs = spec.get("mono_lufs")
+        src_path = Path(src)
+        out_dir = self.entry_char_out.get().strip()
+        is_video = src_path.suffix.lower() in VIDEO_EXTS
+        suffix = src_path.suffix if is_video else ".wav"
+        out_path = (str(Path(out_dir) / f"{src_path.stem}_{character}{suffix}")
+                    if out_dir else None)
+
+        def work(report, cancel):
+            processor = VoiceProcessor(preset_path=DEFAULT_SIGNATURE)
+            if is_video:
+                return processor.process_video(
+                    video_path=src, output_path=out_path, target_lufs=target_lufs,
+                    target_tp=target_tp, target_lra=target_lra, mono_lufs=mono_lufs,
+                    character=character, progress_callback=report, cancel=cancel)
+            return processor.process_file(
+                input_path=src, output_path=out_path, target_lufs=target_lufs,
+                target_tp=target_tp, target_lra=target_lra, mono_lufs=mono_lufs,
+                character=character, output_format="both",
+                progress_callback=report, cancel=cancel)
+
+        self.run_job(work, self.char_log, self.char_progress,
+                     f"کاراکتر «{self.character_specs[character]['name_fa']}» روی {src_path.name}")
 
     # ------------------------------------------------------------------
     # page 3: ducking

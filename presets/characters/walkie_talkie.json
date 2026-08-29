@@ -1,0 +1,27 @@
+{
+  "name_fa": "بی‌سیم",
+  "category": "authentic",
+  "kind": "authentic",
+  "order": 13,
+  "note_fa": "باند باریک، کوانتیزه‌ی درشت و فشرده‌سازی شدید رادیوی دستی.",
+  "band": {
+    "high_pass": 450,
+    "low_pass": 2800
+  },
+  "compress": {
+    "threshold_db": -24,
+    "ratio": 8,
+    "attack_ms": 2,
+    "release_ms": 40,
+    "makeup_db": 5
+  },
+  "crush": {
+    "bits": 6,
+    "samples": 2
+  },
+  "drive": {
+    "type": "atan",
+    "threshold": 0.5
+  },
+  "id": "walkie_talkie"
+}

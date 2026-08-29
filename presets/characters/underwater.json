@@ -1,0 +1,33 @@
+{
+  "name_fa": "زیر آب",
+  "category": "fantasy",
+  "kind": "effect",
+  "order": 33,
+  "note_fa": "فقط بم‌ها عبور می‌کنند، با موج‌دار شدن آرام.",
+  "band": {
+    "low_pass": 900
+  },
+  "flanger": {
+    "delay": 6,
+    "depth": 8,
+    "speed": 0.35
+  },
+  "echo": [
+    {
+      "delay_ms": 150,
+      "decay": 0.4
+    }
+  ],
+  "modulation": {
+    "vibrato_hz": 1.8,
+    "vibrato_depth": 0.25
+  },
+  "compress": {
+    "threshold_db": -22,
+    "ratio": 3,
+    "attack_ms": 25,
+    "release_ms": 200,
+    "makeup_db": 4
+  },
+  "id": "underwater"
+}

@@ -1,0 +1,33 @@
+{
+  "name_fa": "بلندگوی استادیوم",
+  "category": "authentic",
+  "kind": "authentic",
+  "order": 15,
+  "note_fa": "باند محدود با دو بازتاب بلند، مثل سالن بزرگ.",
+  "band": {
+    "high_pass": 380,
+    "low_pass": 3800
+  },
+  "eq": [
+    {
+      "freq": 1400,
+      "q": 1.0,
+      "gain": 5
+    }
+  ],
+  "drive": {
+    "type": "atan",
+    "threshold": 0.55
+  },
+  "echo": [
+    {
+      "delay_ms": 320,
+      "decay": 0.45
+    },
+    {
+      "delay_ms": 600,
+      "decay": 0.3
+    }
+  ],
+  "id": "stadium_pa"
+}

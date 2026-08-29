@@ -29,6 +29,7 @@ for _stream in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
+import librosa
 import numpy as np
 import scipy.signal as sig
 import soundfile as sf
@@ -37,7 +38,8 @@ from voice_signature_engine import (
     CONVERTER_CODECS, DEFAULT_PRESET_DIR, DEFAULT_SIGNATURE,
     OUTPUT_SAMPLE_RATE, PLATFORM_PRESETS,
     FFmpegError, PresetNotFoundError, TopVoiceError,
-    FiltergraphBuilder, VoiceAnalyzer, VoiceProcessor, WatchFolderDaemon,
+    CharacterBuilder, FiltergraphBuilder, VoiceAnalyzer, VoiceProcessor,
+    WatchFolderDaemon, available_characters, load_character,
     available_presets, ensure_ffmpeg, measure_loudness, platform_target,
     probe_media, run_ffmpeg,
 )
@@ -412,6 +414,130 @@ class TopVoiceTests(unittest.TestCase):
             with self.subTest(platform=name):
                 self.assertIn("signature", spec)   # offered
                 self.assertNotEqual(spec.get("force_signature"), True)
+
+    # -- character voices -------------------------------------------------
+    @staticmethod
+    def _median_f0(path) -> float:
+        data, rate = sf.read(str(path), dtype="float32")
+        data = data if data.ndim == 1 else data.mean(axis=1)
+        low = librosa.resample(data, orig_sr=rate, target_sr=16000)
+        f0 = librosa.yin(low, fmin=45, fmax=900, sr=16000, frame_length=1024)
+        f0 = f0[np.isfinite(f0)]
+        f0 = f0[(f0 > 45) & (f0 < 900)]
+        return float(np.median(f0)) if f0.size else 0.0
+
+    def test_30_every_character_builds_a_chain_ffmpeg_accepts(self):
+        """A preset is data; the builder is what turns it into a command line."""
+        names = available_characters()
+        self.assertGreaterEqual(len(names), 15)
+        for name in names:
+            with self.subTest(character=name):
+                spec = load_character(name)
+                self.assertFalse(CharacterBuilder.validate(spec))
+                graph = CharacterBuilder.build(spec)
+                run_ffmpeg(["-f", "lavfi", "-i", f"anullsrc=r={SR}:cl=mono",
+                            "-af", graph, "-t", "0.3", "-f", "null", "-"])
+
+    def test_31_character_presets_declare_what_they_are(self):
+        """`kind` keeps a reproduction of a real signal path distinct from an
+        effect, so nothing on screen implies a fidelity it does not have."""
+        for name in available_characters():
+            with self.subTest(character=name):
+                spec = load_character(name)
+                for key in ("id", "name_fa", "category", "kind", "note_fa"):
+                    self.assertIn(key, spec, f"{name} is missing {key}")
+                self.assertIn(spec["kind"], ("authentic", "effect"))
+                self.assertTrue(spec["note_fa"].strip())
+        self.assertTrue(any(load_character(n)["kind"] == "authentic"
+                            for n in available_characters()))
+
+    def test_32_pitch_characters_land_on_their_declared_interval(self):
+        base = self._median_f0(self.voice)
+        self.assertGreater(base, 0)
+        for name in ("deep_trailer", "child", "titan", "chipmunk"):
+            with self.subTest(character=name):
+                spec = load_character(name)
+                declared = float(spec["pitch_semitones"])
+                result = self.proc.process_file(
+                    str(self.voice), output_path=str(self.out(f"ch_{name}.wav")),
+                    target_lufs=-16.0, target_tp=-1.0, character=name,
+                    output_format="wav", verify_output=False)
+                shifted = 12 * np.log2(self._median_f0(result) / base)
+                self.assertAlmostEqual(shifted, declared, delta=1.2)
+
+    def test_33_a_character_still_meets_the_delivery_target(self):
+        """The character owns the tone; loudness normalisation still runs after."""
+        for name in ("telephone", "demon", "robot"):
+            with self.subTest(character=name):
+                result = self.proc.process_file(
+                    str(self.voice), output_path=str(self.out(f"lvl_{name}.wav")),
+                    target_lufs=-16.0, target_tp=-1.0, target_lra=8.0,
+                    character=name, output_format="wav", verify_output=False)
+                measured = measure_loudness(result)
+                self.assertAlmostEqual(measured["integrated_lufs"], -16.0, delta=0.5)
+                self.assertLessEqual(measured["true_peak_dbtp"], -0.7)
+                self.assertEqual(probe_media(result)["sample_rate"], SR)
+
+    @staticmethod
+    def _tilt(path, low, high) -> float:
+        """Energy in `high` relative to `low`, in dB.
+
+        A ratio, not an absolute level: the test signal is a harmonic stack on a
+        130 Hz fundamental and is therefore bass-dominant to begin with, and
+        loudness normalisation rescales everything afterwards. Comparing the same
+        pair of bands before and after cancels both.
+        """
+        data, rate = sf.read(str(path), dtype="float32")
+        data = data if data.ndim == 1 else data.mean(axis=1)
+        return band_energy_db(data, rate, *high) - band_energy_db(data, rate, *low)
+
+    def test_34_telephone_really_is_the_telephone_band(self):
+        """300-3400 Hz is the actual G.711 passband, not a stylistic choice."""
+        result = self.proc.process_file(
+            str(self.voice), output_path=str(self.out("band.wav")),
+            target_lufs=-16.0, character="telephone",
+            output_format="wav", verify_output=False)
+
+        low, mid, high = (60, 200), (400, 3000), (6000, 12000)
+        # Everything below the passband must lose ground against the passband.
+        self.assertGreater(self._tilt(result, low, mid) - self._tilt(self.voice, low, mid),
+                           10.0, "the low end was not rolled off")
+        # And so must everything above it.
+        self.assertLess(self._tilt(result, mid, high) - self._tilt(self.voice, mid, high),
+                        -10.0, "the top end was not rolled off")
+
+    def test_35_a_bad_character_spec_is_rejected_with_a_reason(self):
+        spec = load_character("telephone")
+        spec["band"] = {"high_pass": 4000, "low_pass": 300}      # inverted
+        self.assertTrue(CharacterBuilder.validate(spec))
+        with self.assertRaises(TopVoiceError):
+            CharacterBuilder.build(spec)
+
+        spec = load_character("telephone")
+        spec["drive"] = {"type": "rm -rf", "threshold": 0.5}     # not a filter type
+        self.assertTrue(CharacterBuilder.validate(spec))
+        with self.assertRaises(TopVoiceError):
+            CharacterBuilder.build(spec)
+
+        with self.assertRaises(PresetNotFoundError):
+            load_character("no_such_character")
+
+    def test_36_character_replaces_the_signature_rather_than_stacking(self):
+        """Running a presence lift into a 3.4 kHz telephone band would fight
+        the very thing the character exists to produce."""
+        plain = self.proc.process_file(
+            str(self.voice), output_path=str(self.out("plain.wav")),
+            target_lufs=-16.0, output_format="wav", verify_output=False)
+        shaped = self.proc.process_file(
+            str(self.voice), output_path=str(self.out("shaped.wav")),
+            target_lufs=-16.0, character="telephone",
+            output_format="wav", verify_output=False)
+
+        # Measured against the midrange, because both files were normalised to
+        # the same loudness and only the balance between bands carries meaning.
+        mid, air = (400, 3000), (6000, 12000)
+        self.assertGreater(self._tilt(plain, mid, air) - self._tilt(shaped, mid, air),
+                           10.0, "the character did not replace the signature's top end")
 
     # -- watch folder -----------------------------------------------------
     def test_21_watch_folder_quarantines_a_file_it_cannot_process(self):
