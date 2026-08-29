@@ -19,17 +19,20 @@ fi
 
 command -v python3 >/dev/null || { echo "[ERROR] python3 not found."; exit 1; }
 
-echo "[1/3] Installing build and runtime requirements..."
+echo "[1/4] Installing build and runtime requirements..."
 python3 -m pip install --upgrade pip >/dev/null
 python3 -m pip install -r requirements.txt "pyinstaller>=6.0"
 
-echo "[2/3] Running the test suite..."
+echo "[2/4] Running the test suite..."
 command -v ffmpeg >/dev/null || { echo "[ERROR] ffmpeg not found: brew install ffmpeg"; exit 1; }
 python3 test_suite.py
 
-echo "[3/3] Building..."
+echo "[3/4] Building..."
 rm -rf dist
 python3 -m PyInstaller --noconfirm --distpath dist --workpath build/work packaging/topvoice.spec
+
+echo "[4/4] Smoke-testing the bundle..."
+python3 packaging/smoke_test.py "dist/TOPVOICE AI.app"
 
 APP="dist/TOPVOICE AI.app"
 if [[ -d "$APP" ]]; then

@@ -66,10 +66,22 @@ excludes = [
     # environment. Nothing here imports them; without these lines PyInstaller
     # follows numba's optional CUDA integration into torch and ships gigabytes.
     "torch", "torchvision", "torchaudio", "cv2", "av", "tensorflow",
-    "numba.cuda", "numba.roc", "numba.core.typed_passes",
     "sklearn.datasets", "sklearn.externals",
+    # numba's own submodules are deliberately NOT excluded. Cutting numba.cuda
+    # looked harmless - nothing here uses a GPU - but numba's import machinery
+    # reaches for numba._devicearray regardless, and the bundle then failed at
+    # runtime with ModuleNotFoundError the moment anything called librosa.
+    # The gigabyte of torch came from collect_submodules() probing those
+    # modules, not from shipping them, and that call is already gone.
 ]
 
+# Two entry points, one payload: the windowed studio and a console binary for
+# the command line. They are NOT combined with MERGE. MERGE strips the second
+# analysis down to what the first does not already carry, which is correct when
+# each gets its own COLLECT - but both live in one folder here, and the
+# resulting binary segfaulted the moment it touched librosa's native
+# extensions. Letting each analysis stay complete and handing both to a single
+# COLLECT costs nothing: identical files are written once.
 a = Analysis(
     [str(ROOT / "studio_app.py")],
     pathex=[str(ROOT)],
@@ -84,7 +96,22 @@ a = Analysis(
     optimize=0,
 )
 
+cli = Analysis(
+    [str(ROOT / "voice_signature.py")],
+    pathex=[str(ROOT)],
+    binaries=[],
+    datas=datas,
+    hiddenimports=hiddenimports,
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=excludes,
+    noarchive=False,
+    optimize=0,
+)
+
 pyz = PYZ(a.pure)
+pyz_cli = PYZ(cli.pure)
 
 exe = EXE(
     pyz,
@@ -104,10 +131,31 @@ exe = EXE(
     entitlements_file=None,
 )
 
+exe_cli = EXE(
+    pyz_cli,
+    cli.scripts,
+    [],
+    exclude_binaries=True,
+    name="topvoice-cli",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    console=True,           # the command line needs one
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+)
+
 coll = COLLECT(
     exe,
     a.binaries,
     a.datas,
+    exe_cli,
+    cli.binaries,
+    cli.datas,
     strip=False,
     upx=False,
     upx_exclude=[],

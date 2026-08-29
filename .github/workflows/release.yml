@@ -53,6 +53,17 @@ jobs:
       - name: Build
         run: python -m PyInstaller --noconfirm --distpath dist --workpath build/work packaging/topvoice.spec
 
+      # A bundle that opens a window has proved nothing; this exercises the
+      # real audio path inside the built artifact before it can be released.
+      - name: Smoke-test the bundle
+        shell: bash
+        run: |
+          if [[ "${{ matrix.name }}" == "macos" ]]; then
+            python packaging/smoke_test.py "dist/TOPVOICE AI.app"
+          else
+            python packaging/smoke_test.py "dist/TOPVOICE AI"
+          fi
+
       - name: Package
         shell: bash
         run: |
