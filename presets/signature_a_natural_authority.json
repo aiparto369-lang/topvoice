@@ -1,0 +1,43 @@
+{
+  "profile_name": "Signature A - Natural Authority",
+  "version": "1.0.0",
+  "author": "DSP Voice Signature Engine",
+  "description": "Balanced, authoritative, natural, and timeless broadcast standard. Enriches natural fundamental while gently removing desk boxiness.",
+  "adaptive_layer": {
+    "highpass_freq_hz": 65,
+    "highpass_poles": 2,
+    "debox_freq_hz": 380,
+    "debox_gain_db": -3.2,
+    "debox_q": 1.2,
+    "nasal_smooth_freq_hz": 820,
+    "nasal_smooth_gain_db": -1.0,
+    "nasal_smooth_q": 2.0,
+    "deesser_intensity": 0.4,
+    "deesser_max_attenuation": 0.5,
+    "deesser_frequency": 0.5
+  },
+  "voice_identity_layer": {
+    "warmth_f0_freq_hz": 135,
+    "warmth_f0_gain_db": 1.8,
+    "warmth_f0_q": 0.9,
+    "presence_formant3_freq_hz": 2400,
+    "presence_formant3_gain_db": 2.2,
+    "presence_formant3_q": 1.1,
+    "presence_formant4_freq_hz": 4500,
+    "presence_formant4_gain_db": 2.0,
+    "presence_formant4_q": 0.8,
+    "compression": {
+      "threshold_db": -20.0,
+      "ratio": 2.2,
+      "attack_ms": 25,
+      "release_ms": 120,
+      "makeup_db": 2.0,
+      "knee_db": 6.0
+    }
+  },
+  "master_layer": {
+    "default_target_lufs": -16.0,
+    "default_true_peak_dbtp": -1.0,
+    "loudness_range_lra": 7.0
+  }
+}

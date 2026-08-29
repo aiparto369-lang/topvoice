@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "topvoice-ai"
+version = "1.1.0"
+description = "Voice mastering, loudness compliance and video audio retouching studio"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [{ name = "Oratus Team" }]
+keywords = ["audio", "mastering", "loudness", "ebu-r128", "ffmpeg", "voice"]
+classifiers = [
+  "Environment :: X11 Applications :: Qt",
+  "Intended Audience :: End Users/Desktop",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Sound/Audio :: Editors",
+]
+dependencies = [
+  "numpy>=1.24.0",
+  "scipy>=1.10.0",
+  "soundfile>=0.12.0",
+  "librosa>=0.10.0",
+  "customtkinter>=5.2.0",
+]
+
+[project.scripts]
+topvoice = "voice_signature_engine:main"
+
+[tool.setuptools]
+py-modules = ["voice_signature_engine", "studio_app"]
+
+[tool.pytest.ini_options]
+python_files = ["test_*.py"]

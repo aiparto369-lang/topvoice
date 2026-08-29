@@ -1,0 +1,43 @@
+{
+  "profile_name": "Signature B - Modern Presence",
+  "version": "1.0.0",
+  "author": "DSP Voice Signature Engine",
+  "description": "Crisp, articulate, fast, high-engagement modern digital signature. Optimized for mobile and laptop speakers.",
+  "adaptive_layer": {
+    "highpass_freq_hz": 75,
+    "highpass_poles": 2,
+    "debox_freq_hz": 360,
+    "debox_gain_db": -3.8,
+    "debox_q": 1.4,
+    "nasal_smooth_freq_hz": 520,
+    "nasal_smooth_gain_db": -1.5,
+    "nasal_smooth_q": 1.8,
+    "deesser_intensity": 0.5,
+    "deesser_max_attenuation": 0.6,
+    "deesser_frequency": 0.5
+  },
+  "voice_identity_layer": {
+    "warmth_f0_freq_hz": 145,
+    "warmth_f0_gain_db": 1.2,
+    "warmth_f0_q": 1.3,
+    "presence_formant3_freq_hz": 3100,
+    "presence_formant3_gain_db": 3.2,
+    "presence_formant3_q": 1.2,
+    "presence_formant4_freq_hz": 5200,
+    "presence_formant4_gain_db": 2.8,
+    "presence_formant4_q": 0.9,
+    "compression": {
+      "threshold_db": -22.0,
+      "ratio": 2.8,
+      "attack_ms": 10,
+      "release_ms": 70,
+      "makeup_db": 3.0,
+      "knee_db": 4.0
+    }
+  },
+  "master_layer": {
+    "default_target_lufs": -16.0,
+    "default_true_peak_dbtp": -1.0,
+    "loudness_range_lra": 7.0
+  }
+}

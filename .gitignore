@@ -1,0 +1,68 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+[Nn]on[Mm]atching/
+
+# Auto_Process working folders (keep structure)
+Auto_Process/Input/*
+!Auto_Process/Input/.gitkeep
+Auto_Process/Output/*
+!Auto_Process/Output/.gitkeep
+Auto_Process/Archive/*
+!Auto_Process/Archive/.gitkeep
+
+# Ignore huge raw audio files > 50MB for GitHub push
+*.wav
+!presets/*.wav
+
+# Machine-specific run artefacts
+processing_audit_log.jsonl
+processing_audit_log.jsonl.1
+prototype_generation_log.json
+prototypes/
+processed/
+processed_videos/
+Screenshot*.png
+
+# The author's own voice recordings. They live in the working folder but are
+# deliberately kept out of the repository - a public mirror is not the place
+# for someone's raw voice, and generate_all_prototypes.py can rebuild an
+# equivalent audition set from any source file.
+1_RAW_Matched.*
+1_Signature_*.*
+processed/
+prototypes/
+*.mp3
+!presets/*.mp3
