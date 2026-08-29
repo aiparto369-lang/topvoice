@@ -1,0 +1,27 @@
+# Line endings are not cosmetic here.
+#
+# A .sh checked out with CRLF dies on macOS with "bad interpreter: /bin/bash^M",
+# and a .bat checked out with LF is misparsed by cmd.exe. Both have already
+# broken this project once, so the endings are pinned per file type instead of
+# left to core.autocrlf.
+
+* text=auto
+
+*.sh      text eol=lf
+*.command text eol=lf
+*.py      text eol=lf
+*.yml     text eol=lf
+*.json    text eol=lf
+*.md      text eol=lf
+
+*.bat     text eol=crlf
+*.vbs     text eol=crlf
+
+# Audio and images are binary; never touch them.
+*.mp3 binary
+*.wav binary
+*.m4a binary
+*.flac binary
+*.png binary
+*.dmg binary
+*.zip binary
