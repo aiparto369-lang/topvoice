@@ -66,3 +66,4 @@ processed/
 prototypes/
 *.mp3
 !presets/*.mp3
+character_demo/
