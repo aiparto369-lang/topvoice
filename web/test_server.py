@@ -338,10 +338,15 @@ class WebTests(unittest.TestCase):
         image; installing the packages does not mean FFmpeg was built with
         them. It has to be readable from outside the container."""
         caps = self.client.get("/api/health").json()["ffmpeg"]
-        self.assertIn("soxr", caps)
-        self.assertIn("rubberband", caps)
         self.assertIsInstance(caps["soxr"], bool)
         self.assertIn("WAV", caps["formats"])
+        # The question a deployment actually gets asked is "why do the
+        # characters not work", so the answer has to be per character.
+        self.assertEqual(caps["characters_total"], len(server.available_characters()))
+        self.assertIsInstance(caps["characters_broken"], dict)
+        self.assertGreater(caps["filters_probed"], 100)
+        self.assertEqual(caps["characters_broken"], {},
+                         "this machine cannot render every shipped character")
 
 
     # -- one visitor's signature is not another's ------------------------
