@@ -58,9 +58,21 @@ jobs:
               missing="$missing $f"
             fi
           done
+          # soxr is a resampling engine, not a filter, so it does not appear in
+          # -filters at all. It is asked for on the main mastering path, and a
+          # build without it fails every render rather than one feature, so it
+          # is probed by doing it.
+          if ffmpeg -v error -f lavfi -i "anullsrc=r=44100" \
+                    -af "aresample=48000:resampler=soxr" -t 0.05 -f null - 2>/dev/null; then
+            soxr="yes"
+          else
+            soxr="NO"
+            missing="$missing libsoxr"
+          fi
           echo "$report"
-          echo "missing filters:${missing:- none}"
-          echo "::notice title=ffmpeg::${report} || missing:${missing:- none}"
+          echo "soxr: $soxr"
+          echo "missing:${missing:- none}"
+          echo "::notice title=ffmpeg::${report} || soxr:${soxr} || missing:${missing:- none}"
 
       - name: Install dependencies
         run: |

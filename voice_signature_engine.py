@@ -389,6 +389,52 @@ def has_filter(name: str) -> bool:
     return bool(filters) and name in filters
 
 
+_SOXR_AVAILABLE: Optional[bool] = None
+
+
+def has_soxr() -> bool:
+    """Whether this build can actually resample through libsoxr.
+
+    soxr is the better resampler and it is what this project asks for, but it
+    is another optional library rather than part of FFmpeg proper - Homebrew's
+    formula does not include it. Asking for it on a build without it does not
+    quietly degrade, it fails the render outright, and resampling sits on the
+    main mastering path rather than off to one side.
+
+    Probed by doing it: the configuration string can be parsed, but running
+    the operation is the question actually being asked.
+    """
+    global _SOXR_AVAILABLE
+    if _SOXR_AVAILABLE is None:
+        _SOXR_AVAILABLE = False
+        try:
+            ffmpeg, _ = ensure_ffmpeg()
+            probe = subprocess.run(
+                [ffmpeg, "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100",
+                 "-af", "aresample=48000:resampler=soxr", "-t", "0.05",
+                 "-f", "null", "-"],
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace", timeout=30)
+            _SOXR_AVAILABLE = probe.returncode == 0
+            if not _SOXR_AVAILABLE:
+                log.info("FFmpeg has no libsoxr; using the built-in resampler")
+        except (OSError, subprocess.SubprocessError, FFmpegMissingError):
+            pass
+        if os.environ.get("TOPVOICE_DISABLE_SOXR"):
+            _SOXR_AVAILABLE = False
+    return _SOXR_AVAILABLE
+
+
+def resample_filter(rate: int = None, dither: str = None) -> str:
+    """`aresample` spelled the best way this build supports."""
+    parts = [f"aresample={rate or OUTPUT_SAMPLE_RATE}"]
+    if has_soxr():
+        parts.append("resampler=soxr")
+    if dither:
+        parts.append(f"dither_method={dither}")
+    return ":".join(parts)
+
+
 def _meaningful_error(stderr: str) -> str:
     """Pull the explanatory line out of ffmpeg stderr instead of an exit code."""
     lines = [ln.strip() for ln in (stderr or "").splitlines() if ln.strip()]
@@ -780,7 +826,7 @@ class FiltergraphBuilder:
         adapt = preset_dict.get("adaptive_layer", {})
         ident = preset_dict.get("voice_identity_layer", {})
         comp = ident.get("compression", {})
-        filters: List[str] = [f"aresample={OUTPUT_SAMPLE_RATE}:resampler=soxr"]
+        filters: List[str] = [resample_filter()]
 
         # Broadband noise has to come off before the compressor, or the
         # compressor's make-up gain lifts the room tone back up with the voice.
@@ -1438,7 +1484,7 @@ class VoiceProcessor:
             # afterwards, so a character render meets the platform spec like any
             # other.
             spec = load_character(character)
-            filtergraph = f"aresample={OUTPUT_SAMPLE_RATE}:resampler=soxr"
+            filtergraph = resample_filter()
             if denoise:
                 filtergraph += ",afftdn=nr=12:nf=-45:tn=1"
             filtergraph += "," + CharacterBuilder.build(spec)
@@ -1491,7 +1537,7 @@ class VoiceProcessor:
 
         final_af = (
             f"{filtergraph},{loudnorm_p2},"
-            f"aresample={OUTPUT_SAMPLE_RATE}:resampler=soxr:dither_method={DITHER_METHOD}"
+            f"{resample_filter(dither=DITHER_METHOD)}"
         )
 
         # --- pass 2: render --------------------------------------------
@@ -1861,7 +1907,7 @@ class VoiceProcessor:
             args += ["-b:a", clamp_bitrate(codec_name, bitrate, info["channels"] or 1)]
         if fmt != "opus":                       # Opus is always 48 kHz internally
             args += ["-ar", str(sample_rate)]
-        if fmt == "wav":
+        if fmt == "wav" and has_soxr():
             args += ["-resampler", "soxr"]
         args.append(str(out))
         run_ffmpeg(args, total_seconds=info["duration"], cancel=cancel)

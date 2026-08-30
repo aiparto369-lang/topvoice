@@ -494,6 +494,28 @@ class TopVoiceTests(unittest.TestCase):
         finally:
             engine._FILTERS_AVAILABLE = real
 
+    def test_32c_mastering_survives_an_ffmpeg_without_soxr(self):
+        """Homebrew's FFmpeg has no libsoxr, and resampling is not optional.
+
+        Unlike rubberband this sits on the main path, so asking for an engine
+        the build does not have fails every render rather than one feature.
+        """
+        import voice_signature_engine as engine
+        real = engine._SOXR_AVAILABLE
+        try:
+            engine._SOXR_AVAILABLE = False
+            self.assertNotIn("soxr", engine.resample_filter(dither="triangular"))
+            result = self.proc.process_file(
+                str(self.voice), output_path=str(self.out("no_soxr.wav")),
+                target_lufs=-16.0, target_tp=-1.0, output_format="wav",
+                verify_output=False)
+            measured = measure_loudness(result)
+            self.assertAlmostEqual(measured["integrated_lufs"], -16.0, delta=0.5)
+            self.assertLessEqual(measured["true_peak_dbtp"], -0.7)
+            self.assertEqual(probe_media(result)["sample_rate"], SR)
+        finally:
+            engine._SOXR_AVAILABLE = real
+
     def test_33_a_character_still_meets_the_delivery_target(self):
         """The character owns the tone; loudness normalisation still runs after."""
         for name in ("telephone", "demon", "robot"):
