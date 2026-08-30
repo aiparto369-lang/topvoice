@@ -36,7 +36,7 @@ except ImportError:
 from voice_signature_engine import (
     APP_NAME, APP_VERSION, CREDIT, PLATFORM_PRESETS, SCRIPT_DIR, DEFAULT_PRESET_DIR,
     AUTO_PROCESS_DIR, BUNDLE_DIR, writable_preset_dir,
-    AUDIO_EXTS, VIDEO_EXTS, CONVERTER_CODECS, AUDIT_LOG_PATH,
+    AUDIO_EXTS, VIDEO_EXTS, CONVERTER_CODECS, AUDIT_LOG_PATH, writable_formats,
     DEFAULT_SIGNATURE,
     CancelledError, FFmpegMissingError, TopVoiceError,
     CharacterBuilder, ReferenceMatcher, available_characters, load_character,
@@ -1337,11 +1337,13 @@ class TopVoiceStudio(ctk.CTk):
         ctk.CTkLabel(card, text=fa("فرمت مقصد:"), anchor="e",
                      font=ctk.CTkFont(FONT_FAMILY, F.body, weight="bold"), text_color=T.text_hi
                      ).grid(row=0, column=5, padx=(14, 6), pady=9, sticky="e")
-        self.combo_fmt = ctk.CTkComboBox(card, height=36, values=["MP3", "WAV", "M4A", "FLAC", "OPUS", "OGG"],
+        # Offer only what this FFmpeg can actually write. Homebrew's build has
+        # no libvorbis, so a mac would otherwise show OGG and then refuse it.
+        self.combo_fmt = ctk.CTkComboBox(card, height=36, values=writable_formats(),
                                          font=ctk.CTkFont(FONT_FAMILY, F.body), fg_color=T.input_bg,
                                          border_color=T.border, button_color=T.btn,
                                          button_hover_color=T.btn_hover, command=self._on_format)
-        self.combo_fmt.set("MP3")
+        self.combo_fmt.set(writable_formats()[0])
         self.combo_fmt.grid(row=0, column=4, padx=6, pady=9, sticky="ew")
 
         ctk.CTkLabel(card, text=fa("بیت‌ریت:"), anchor="e",

@@ -299,13 +299,33 @@ class TopVoiceTests(unittest.TestCase):
 
     # -- converter --------------------------------------------------------
     def test_19_converter_produces_each_declared_format(self):
+        """Every format this build *can* write, it writes correctly.
+
+        A format whose encoder the build does not carry is a different
+        question: it must be refused by name rather than attempted, and
+        test_32d covers that. Homebrew's FFmpeg has no libvorbis, so asserting
+        that ogg always appears would only assert that the tests were run on a
+        machine with a full build.
+        """
+        import voice_signature_engine as engine
+        produced = 0
         for fmt in sorted(CONVERTER_CODECS):
+            codec = CONVERTER_CODECS[fmt][CONVERTER_CODECS[fmt].index("-c:a") + 1]
             with self.subTest(fmt=fmt):
+                if codec not in engine.available_encoders():
+                    with self.assertRaises(TopVoiceError):
+                        self.proc.convert_media(
+                            str(self.voice), str(self.out(f"c_{fmt}.{fmt}")),
+                            target_format=fmt)
+                    self.skipTest(f"this FFmpeg has no {codec}")
                 result = self.proc.convert_media(
                     str(self.voice), str(self.out(f"c_{fmt}.{fmt}")), target_format=fmt)
                 self.assertTrue(result.exists())
                 self.assertGreater(result.stat().st_size, 1000)
                 self.assertTrue(probe_media(result)["has_audio"])
+                produced += 1
+        # wav and flac need no external encoder, so these can never be skipped.
+        self.assertGreaterEqual(produced, 2)
 
     def test_20_converter_rejects_unknown_formats_and_in_place_writes(self):
         with self.assertRaises(ValueError):
@@ -515,6 +535,29 @@ class TopVoiceTests(unittest.TestCase):
             self.assertEqual(probe_media(result)["sample_rate"], SR)
         finally:
             engine._SOXR_AVAILABLE = real
+
+    def test_32d_a_missing_encoder_is_named_rather_than_guessed(self):
+        """"Conversion failed!" tells the person holding the file nothing.
+
+        Substituting a different encoder is not the fix - the result would not
+        be the format that was asked for - so the format is named and the
+        always-available alternatives are offered.
+        """
+        import voice_signature_engine as engine
+        real = engine._ENCODERS_AVAILABLE
+        try:
+            engine._ENCODERS_AVAILABLE = frozenset(
+                e for e in engine.available_encoders() if e != "libvorbis")
+            with self.assertRaises(TopVoiceError) as caught:
+                engine.require_encoder("ogg", "libvorbis")
+            message = str(caught.exception)
+            self.assertIn("OGG", message)
+            self.assertIn("libvorbis", message)
+            self.assertIn("WAV", message)
+            # An encoder that is present must not be refused.
+            engine.require_encoder("wav", "pcm_s16le")
+        finally:
+            engine._ENCODERS_AVAILABLE = real
 
     def test_33_a_character_still_meets_the_delivery_target(self):
         """The character owns the tone; loudness normalisation still runs after."""

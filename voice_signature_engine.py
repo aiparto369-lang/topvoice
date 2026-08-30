@@ -389,6 +389,78 @@ def has_filter(name: str) -> bool:
     return bool(filters) and name in filters
 
 
+_ENCODERS_AVAILABLE: Optional[frozenset] = None
+
+
+def available_encoders() -> frozenset:
+    """The encoder names this build carries.
+
+    Several of the offered output formats need an external encoder that not
+    every build has - `ogg` needs libvorbis, `mp3` needs libmp3lame - and when
+    one is absent FFmpeg says only "Conversion failed!", which tells the person
+    holding the file nothing.
+    """
+    global _ENCODERS_AVAILABLE
+    if _ENCODERS_AVAILABLE is None:
+        names = set()
+        try:
+            ffmpeg, _ = ensure_ffmpeg()
+            listing = subprocess.run(
+                [ffmpeg, "-hide_banner", "-encoders"],
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace", timeout=30).stdout
+            for line in listing.splitlines():
+                fields = line.split()
+                # " A....D libvorbis   libvorbis (codec vorbis)"
+                if len(fields) >= 2 and len(fields[0]) == 6 and fields[0][0] in "AVSD":
+                    names.add(fields[1])
+        except (OSError, subprocess.SubprocessError, FFmpegMissingError):
+            pass
+        hidden = {n.strip() for n in
+                  os.environ.get("TOPVOICE_DISABLE_ENCODERS", "").split(",")
+                  if n.strip()}
+        _ENCODERS_AVAILABLE = frozenset(names - hidden)
+    return _ENCODERS_AVAILABLE
+
+
+def require_encoder(fmt: str, codec: str) -> None:
+    """Fail with the format's name rather than with FFmpeg's exit code.
+
+    Substituting a different encoder would hand back a file that is not the
+    format that was asked for, so this reports instead of guessing.
+    """
+    encoders = available_encoders()
+    if encoders and codec not in encoders:
+        raise TopVoiceError(
+            f"این نسخه‌ی FFmpeg رمزگذار «{codec}» را ندارد، پس خروجی "
+            f"{fmt.upper()} ساخته نمی‌شود.\n"
+            "یک فرمت دیگر انتخاب کنید (WAV و FLAC همیشه در دسترس‌اند) یا "
+            "نسخه‌ی کامل FFmpeg را نصب کنید.")
+
+
+# Preferred order for the converter's menu; MP3 first because it is what most
+# people are asked for.
+FORMAT_ORDER = ("mp3", "wav", "m4a", "flac", "opus", "ogg")
+
+
+def writable_formats() -> List[str]:
+    """The output formats this build can actually produce, upper-cased.
+
+    Showing a format the build cannot write only moves the failure from the
+    menu to the moment the person presses the button.
+    """
+    encoders = available_encoders()
+    out = []
+    for fmt in FORMAT_ORDER:
+        args = CONVERTER_CODECS.get(fmt)
+        if not args:
+            continue
+        codec = args[args.index("-c:a") + 1]
+        if not encoders or codec in encoders:
+            out.append(fmt.upper())
+    return out or ["WAV"]
+
+
 _SOXR_AVAILABLE: Optional[bool] = None
 
 
@@ -1418,6 +1490,7 @@ class VoiceProcessor:
         if fmt in ("wav", "both"):
             targets.append((["-c:a", "pcm_s16le"], output_obj.with_suffix(".wav")))
         if fmt in ("mp3", "both"):
+            require_encoder("mp3", "libmp3lame")
             targets.append((["-c:a", "libmp3lame", "-b:a", "320k"], output_obj.with_suffix(".mp3")))
         if not targets:
             raise ValueError(f"فرمت خروجی نامعتبر است: {output_format!r} (wav | mp3 | both)")
@@ -1901,6 +1974,7 @@ class VoiceProcessor:
             raise TopVoiceError(f"این فایل هیچ تراک صوتی ندارد: {inp.name}")
 
         codec_args = CONVERTER_CODECS[fmt]
+        require_encoder(fmt, codec_args[codec_args.index("-c:a") + 1])
         args = ["-i", str(inp), "-vn", "-map", "0:a:0", *codec_args]
         if fmt not in ("wav", "flac"):
             codec_name = codec_args[codec_args.index("-c:a") + 1]
