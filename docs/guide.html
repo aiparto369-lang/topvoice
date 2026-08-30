@@ -753,7 +753,19 @@ macOS  :  ~/Library/Application Support/TopVoiceAI/</pre>
   </div>
 
   <h3>خط فرمان</h3>
-  <p>اگر ترجیح می‌دهید بدون رابط گرافیکی کار کنید:</p>
+  <p>
+    اگر نسخه‌ی نصبی را دارید، برنامه‌ی خط فرمان کنار برنامه‌ی اصلی است و
+    <strong>به نصب پایتون نیاز ندارد</strong>. برای کار دسته‌ای روی ده‌ها فایل همین
+    راحت‌ترین راه است.
+  </p>
+<pre><em># ویندوز — از داخل پوشه‌ی برنامه</em>
+"topvoice-cli.exe" -i lecture.mp4 --platform "YouTube"
+"topvoice-cli.exe" -i voice.wav --character announcer
+"topvoice-cli.exe" --list-characters
+
+<em># مک</em>
+"/Applications/TOPVOICE AI.app/Contents/MacOS/topvoice-cli" -i lecture.mp4</pre>
+  <p>و اگر از روی کد اجرا می‌کنید:</p>
   <pre><em># مسترینگ ساده برای یوتیوب</em>
 python voice_signature_engine.py -i lecture.mp4 --platform "YouTube"
 
