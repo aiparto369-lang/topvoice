@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "topvoice-ai"
-version = "1.1.0"
+version = "1.1.1"
 description = "Voice mastering, loudness compliance and video audio retouching studio"
 readme = "README.md"
 requires-python = ">=3.9"

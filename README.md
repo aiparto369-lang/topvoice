@@ -321,7 +321,7 @@ python packaging/smoke_test.py "dist/TOPVOICE AI"
 می‌سازد؛ کافی است یک تگ بزنید:
 
 ```bash
-git tag v1.1.0 && git push origin v1.1.0
+git tag v1.1.1 && git push origin v1.1.1
 ```
 
 **FFmpeg داخل بسته نیست.** بیلدهای رایج FFmpeg مجوز GPL دارند و قرار دادنشان داخل بسته،

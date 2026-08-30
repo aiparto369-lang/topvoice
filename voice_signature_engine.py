@@ -40,7 +40,7 @@ import soundfile as sf
 import librosa
 
 APP_NAME = "TOPVOICE AI"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 CREDIT = "ساخته شده توسط تیم اوراتوس"
 
 # Running from source and running from an installed bundle need different

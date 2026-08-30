@@ -184,8 +184,8 @@ if IS_MAC:
         info_plist={
             "CFBundleName": "TOPVOICE AI",
             "CFBundleDisplayName": "TOPVOICE AI",
-            "CFBundleShortVersionString": "1.1.0",
-            "CFBundleVersion": "1.1.0",
+            "CFBundleShortVersionString": "1.1.1",
+            "CFBundleVersion": "1.1.1",
             "NSHighResolutionCapable": True,
             "NSHumanReadableCopyright": "Oratus Team - MIT License",
             # Reading a file the user picked is the whole point of the app; macOS
