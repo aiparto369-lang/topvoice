@@ -44,19 +44,23 @@ jobs:
             brew install ffmpeg
           fi
 
-      # When the suite fails on a runner and passes on a developer machine,
-      # the difference is almost always in here.
+      # When the suite fails on a runner and passes on a developer machine, the
+      # difference is almost always in here. Emitted as an annotation as well
+      # as to the log: reading a workflow log needs a token, reading an
+      # annotation does not.
       - name: Report the FFmpeg build
         shell: bash
         run: |
-          ffmpeg -hide_banner -version | head -1
-          for f in rubberband afreqshift asubboost aexciter acrusher deesser                    asoftclip alimiter sidechaincompress afftdn loudnorm; do
-            if ffmpeg -hide_banner -filters 2>/dev/null | awk '{print $2}' | grep -qx "$f"; then
-              echo "  present  $f"
-            else
-              echo "  ABSENT   $f"
+          report="$(ffmpeg -hide_banner -version | head -1)"
+          missing=""
+          for f in rubberband afreqshift asubboost aexciter acrusher deesser asoftclip alimiter sidechaincompress afftdn loudnorm silenceremove atempo asetrate aresample ebur128 amix sidechaingate; do
+            if ! ffmpeg -hide_banner -filters 2>/dev/null | awk '{print $2}' | grep -qx "$f"; then
+              missing="$missing $f"
             fi
           done
+          echo "$report"
+          echo "missing filters:${missing:- none}"
+          echo "::notice title=ffmpeg::${report} || missing:${missing:- none}"
 
       - name: Install dependencies
         run: |
@@ -66,7 +70,16 @@ jobs:
       # The tests assert on rendered audio, so a green run here means the build
       # about to be shipped actually produces correct output.
       - name: Run the test suite
-        run: python test_suite.py
+        shell: bash
+        run: |
+          set +e
+          python test_suite.py > test_output.txt 2>&1
+          status=$?
+          tail -60 test_output.txt
+          if [ $status -ne 0 ]; then
+            python packaging/ci_annotate.py test_output.txt
+          fi
+          exit $status
 
       - name: Build
         run: python -m PyInstaller --noconfirm --distpath dist --workpath build/work packaging/topvoice.spec
