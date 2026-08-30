@@ -91,6 +91,10 @@ section{margin:64px 0 0;scroll-margin-top:24px}
 .sec-head p{margin:11px 0 0;color:var(--ink-soft);font-size:1.02rem;max-width:62ch}
 
 h3{font-size:1.1rem;font-weight:700;margin:32px 0 10px}
+/* Sub-headings under an h3. Scoped to a direct child of the section so it
+   cannot reach the h4 inside .card, which has no colour of its own. */
+section > h4{font-size:.94rem;font-weight:700;margin:24px 0 8px;
+  color:var(--accent-ink);letter-spacing:.01em}
 p{margin:0 0 15px;max-width:66ch}
 strong{font-weight:700}
 
@@ -803,17 +807,61 @@ macOS  :  ~/Library/Application Support/TopVoiceAI/</pre>
 
   <h3>خط فرمان</h3>
   <p>
-    اگر نسخه‌ی نصبی را دارید، برنامه‌ی خط فرمان کنار برنامه‌ی اصلی است و
-    <strong>به نصب پایتون نیاز ندارد</strong>. برای کار دسته‌ای روی ده‌ها فایل همین
-    راحت‌ترین راه است.
+    هر بسته <strong>دو</strong> برنامه‌ی اجرایی دارد. دومی موتور همین برنامه است بدون
+    پنجره، و <strong>به نصب پایتون نیاز ندارد</strong> — پایتون داخل خودش است.
   </p>
-<pre><em># ویندوز — از داخل پوشه‌ی برنامه</em>
-"topvoice-cli.exe" -i lecture.mp4 --platform "YouTube"
-"topvoice-cli.exe" -i voice.wav --character announcer
-"topvoice-cli.exe" --list-characters
 
-<em># مک</em>
-"/Applications/TOPVOICE AI.app/Contents/MacOS/topvoice-cli" -i lecture.mp4</pre>
+  <div class="tw">
+    <table>
+      <thead><tr><th>فایل</th><th>چیست</th></tr></thead>
+      <tbody>
+        <tr><td dir="ltr"><code>TOPVOICE AI</code></td>
+            <td>برنامه‌ی اصلی با پنجره و هفت تب — این را باز می‌کنید</td></tr>
+        <tr><td dir="ltr"><code>topvoice-cli</code></td>
+            <td>همان موتور، با دستور به‌جای پنجره. برای کار دسته‌ای روی ده‌ها فایل.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note warn">
+    <span class="tag">اگر فکر کردید فایل دوم خراب است</span>
+    <p>روی ویندوز، دابل‌کلیک روی <span dir="ltr"><code>topvoice-cli.exe</code></span> یک
+    پنجره‌ی سیاه باز می‌کند که فوراً بسته می‌شود. <strong>خراب نیست</strong> — این نوع
+    برنامه برای دابل‌کلیک ساخته نشده و باید از داخل PowerShell صدا زده شود تا خروجی
+    بماند. اگر لازمش ندارید، کاری با آن نداشته باشید؛ پاکش هم نکنید.</p>
+  </div>
+
+  <h4>ویندوز</h4>
+  <p>
+    PowerShell را <em>در پوشه‌ی برنامه</em> باز کنید: داخل پوشه، کلید Shift را نگه دارید
+    و راست‌کلیک کنید، «Open PowerShell window here».
+  </p>
+<pre>.\topvoice-cli.exe --list-characters
+.\topvoice-cli.exe -i "C:\path\to\voice.wav" --platform "YouTube"
+.\topvoice-cli.exe -i lecture.mp4 --character announcer</pre>
+
+  <h4>مک</h4>
+  <p>
+    روی مک فایل <code>.exe</code> وجود ندارد. مک بسته را مثل یک فایل نشان می‌دهد، ولی
+    <span dir="ltr"><code>.app</code></span> در واقع <strong>یک پوشه است</strong> و
+    برنامه‌ی خط فرمان داخل آن قرار دارد:
+  </p>
+<pre>"/Applications/TOPVOICE AI.app/Contents/MacOS/topvoice-cli" --list-characters</pre>
+
+  <div class="note warn">
+    <span class="tag">مک — دو کاری که یک بار لازم است</span>
+    <p><strong>۱. رفع قرنطینه.</strong> بسته‌ای که از اینترنت دانلود شده قرنطینه می‌شود و
+    اجرای برنامه‌ی خط فرمان با پیام
+    <span dir="ltr"><code>developer cannot be verified</code></span> رد می‌شود. یک بار
+    این را در ترمینال بزنید:</p>
+    <pre>xattr -cr "/Applications/TOPVOICE AI.app"</pre>
+    <p><strong>۲. میان‌بر.</strong> نوشتن آن مسیر بلند هر بار آزاردهنده است. با این دستور
+    از آن به بعد فقط <code>topvoice</code> کافی است:</p>
+    <pre>sudo ln -s "/Applications/TOPVOICE AI.app/Contents/MacOS/topvoice-cli" /usr/local/bin/topvoice</pre>
+    <p>بعد از آن:</p>
+    <pre>topvoice -i lecture.mp4 --platform "YouTube"</pre>
+  </div>
+
   <p>و اگر از روی کد اجرا می‌کنید:</p>
   <pre><em># مسترینگ ساده برای یوتیوب</em>
 python voice_signature_engine.py -i lecture.mp4 --platform "YouTube"
