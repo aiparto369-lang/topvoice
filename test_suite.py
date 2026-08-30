@@ -559,6 +559,48 @@ class TopVoiceTests(unittest.TestCase):
         finally:
             engine._ENCODERS_AVAILABLE = real
 
+    def test_32e_a_character_names_the_filter_its_ffmpeg_lacks(self):
+        """"The characters do not work" has to be answerable.
+
+        Sixteen filters sit behind the twenty-one characters. A build missing
+        any one of them breaks a specific set for a reason FFmpeg reports only
+        as an exit code, which reaches the person as a job that failed and
+        nothing else.
+        """
+        import voice_signature_engine as engine
+        real = engine._FILTERS_AVAILABLE
+        try:
+            graph = engine.CharacterBuilder.build(load_character("demon"))
+            needed = engine.graph_filters(graph)
+            self.assertIn("asubboost", needed)
+            self.assertEqual(engine.missing_filters(graph), [])
+
+            engine._FILTERS_AVAILABLE = frozenset(
+                f for f in engine.available_filters() if f != "asubboost")
+            self.assertEqual(engine.missing_filters(graph), ["asubboost"])
+            with self.assertRaises(TopVoiceError) as caught:
+                engine.require_filters(graph, "اهریمن")
+            self.assertIn("asubboost", str(caught.exception))
+            self.assertIn("اهریمن", str(caught.exception))
+
+            # and the refusal happens before any rendering is attempted
+            with self.assertRaises(TopVoiceError):
+                self.proc.process_file(
+                    str(self.voice), output_path=str(self.out("nope.wav")),
+                    character="demon", output_format="wav", verify_output=False)
+        finally:
+            engine._FILTERS_AVAILABLE = real
+
+    def test_32f_every_shipped_character_runs_on_a_full_ffmpeg(self):
+        """The list is only useful if it is complete: a character needing a
+        filter nobody has is a character that never worked."""
+        import voice_signature_engine as engine
+        for name in available_characters():
+            with self.subTest(character=name):
+                graph = engine.CharacterBuilder.build(load_character(name))
+                self.assertEqual(engine.missing_filters(graph), [],
+                                 name + " needs a filter this build lacks")
+
     def test_33_a_character_still_meets_the_delivery_target(self):
         """The character owns the tone; loudness normalisation still runs after."""
         for name in ("telephone", "demon", "robot"):

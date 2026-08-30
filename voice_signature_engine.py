@@ -390,6 +390,40 @@ def has_filter(name: str) -> bool:
     return bool(filters) and name in filters
 
 
+def graph_filters(graph: str) -> List[str]:
+    """The filter names a filtergraph string invokes, in order."""
+    return re.findall(r"(?:^|,)\s*([a-z0-9_]+)=", graph or "")
+
+
+def missing_filters(graph: str) -> List[str]:
+    """Which of a graph's filters this build does not carry.
+
+    Empty when the probe could not run, so a machine we cannot interrogate is
+    never accused of missing something.
+    """
+    known = available_filters()
+    if not known:
+        return []
+    return sorted({f for f in graph_filters(graph) if f not in known})
+
+
+def require_filters(graph: str, what: str) -> None:
+    """Refuse a graph this FFmpeg cannot run, and say which filter is missing.
+
+    FFmpeg answers a filtergraph it cannot build with "No such filter" and an
+    exit code, which reaches the person as a failed job and nothing else. The
+    characters between them need sixteen filters; a build missing any one of
+    them breaks a specific set of characters for a reason that is invisible
+    from the outside. Naming it costs one cached probe.
+    """
+    absent = missing_filters(graph)
+    if absent:
+        raise TopVoiceError(
+            "این نسخه‌ی FFmpeg فیلترهای لازم برای «%s» را ندارد: %s\n"
+            "نسخه‌ی کامل FFmpeg را نصب کنید، یا کاراکتر دیگری انتخاب کنید."
+            % (what, "، ".join(absent)))
+
+
 _ENCODERS_AVAILABLE: Optional[frozenset] = None
 
 
@@ -1561,7 +1595,12 @@ class VoiceProcessor:
             filtergraph = resample_filter()
             if denoise:
                 filtergraph += ",afftdn=nr=12:nf=-45:tn=1"
-            filtergraph += "," + CharacterBuilder.build(spec)
+            character_graph = CharacterBuilder.build(spec)
+            # Checked before rendering rather than after: FFmpeg answers a graph
+            # it cannot build with an exit code, which reaches the person as a
+            # job that failed for no stated reason.
+            require_filters(character_graph, spec.get("name_fa", character))
+            filtergraph += "," + character_graph
             if remove_silence:
                 filtergraph += (f",silenceremove=stop_periods=-1:"
                                 f"stop_duration={silence_dur:.2f}:"

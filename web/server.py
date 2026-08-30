@@ -756,10 +756,26 @@ def ffmpeg_capabilities() -> Dict[str, Any]:
     path it took should be readable from outside the container rather than
     inferred from the base image.
     """
-    from voice_signature_engine import has_filter, has_soxr
+    from voice_signature_engine import (CharacterBuilder, available_filters,
+                                        has_soxr, load_character,
+                                        missing_filters)
+    # Which characters this build can actually render, and what each one is
+    # short of. "The characters do not work" is otherwise unanswerable from
+    # outside the machine.
+    broken: Dict[str, List[str]] = {}
+    for name in available_characters():
+        try:
+            graph = CharacterBuilder.build(load_character(name))
+        except TopVoiceError:
+            continue
+        absent = missing_filters(graph)
+        if absent:
+            broken[name] = absent
     return {
         "soxr": has_soxr(),
-        "rubberband": has_filter("rubberband"),
+        "filters_probed": len(available_filters()),
+        "characters_total": len(available_characters()),
+        "characters_broken": broken,
         "formats": writable_formats(),
     }
 
