@@ -336,6 +336,59 @@ def ensure_ffmpeg() -> Tuple[str, str]:
     return ffmpeg, ffprobe
 
 
+_FILTERS_AVAILABLE: Optional[frozenset] = None
+
+
+def available_filters() -> frozenset:
+    """The filter names this FFmpeg build actually carries.
+
+    Not every build carries every filter. `rubberband` in particular is an
+    optional external library: the "full" Gyan build has it, the "essentials"
+    build that `winget install Gyan.FFmpeg` and `choco install ffmpeg` deliver
+    does not. Nine of the shipped characters transpose pitch, so assuming it is
+    present means those characters fail on the very builds our own install
+    instructions produce. Probed once and cached.
+    """
+    global _FILTERS_AVAILABLE
+    if _FILTERS_AVAILABLE is None:
+        names = set()
+        try:
+            ffmpeg, _ = ensure_ffmpeg()
+            listing = subprocess.run(
+                [ffmpeg, "-hide_banner", "-filters"],
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace", timeout=30).stdout
+            for line in listing.splitlines():
+                # "  T.. acompressor   A->A   Audio compressor."
+                # The width of the flag column is not stable across releases -
+                # FFmpeg 8 prints two characters where earlier builds printed
+                # three - so anchor on the "in->out" column, which is not.
+                fields = line.split()
+                if len(fields) >= 3 and "->" in fields[2]:
+                    names.add(fields[1])
+        except (OSError, subprocess.SubprocessError, FFmpegMissingError):
+            # Building a filtergraph used to need nothing but the spec, and it
+            # should stay that way: a missing FFmpeg has to surface at render
+            # time with its install instructions, not here. An empty set means
+            # "assume nothing", which selects the chain that works everywhere.
+            pass
+        # Reproducing "it works here but not on their machine" needs a way to
+        # pretend a filter is missing. Homebrew's FFmpeg and Chocolatey's
+        # essentials package both ship without rubberband, so this is the
+        # difference that actually comes up in support.
+        hidden = {n.strip() for n in
+                  os.environ.get("TOPVOICE_DISABLE_FILTERS", "").split(",")
+                  if n.strip()}
+        _FILTERS_AVAILABLE = frozenset(names - hidden)
+    return _FILTERS_AVAILABLE
+
+
+def has_filter(name: str) -> bool:
+    """False only when the probe succeeded and the filter was absent."""
+    filters = available_filters()
+    return bool(filters) and name in filters
+
+
 def _meaningful_error(stderr: str) -> str:
     """Pull the explanatory line out of ffmpeg stderr instead of an exit code."""
     lines = [ln.strip() for ln in (stderr or "").splitlines() if ln.strip()]
@@ -1030,6 +1083,49 @@ class CharacterBuilder:
         return problems
 
     @staticmethod
+    def _tempo_chain(factor: float) -> List[str]:
+        """atempo stages, each inside the [0.5, 2.0] every build accepts."""
+        stages = []
+        remaining = factor
+        while remaining > 2.0 - 1e-9:
+            stages.append("atempo=2.0")
+            remaining /= 2.0
+        while remaining < 0.5 - 1e-9:
+            stages.append("atempo=0.5")
+            remaining *= 2.0
+        if abs(remaining - 1.0) > 1e-6:
+            stages.append("atempo=%.6f" % remaining)
+        return stages
+
+    @staticmethod
+    def _pitch_chain(semitones: float, formant: str) -> List[str]:
+        """Transpose by `semitones`, using whatever this FFmpeg build offers.
+
+        rubberband is the right tool and the only one that can hold the
+        formants still, but it is an optional external library that the
+        "essentials" builds most people install do not carry. Where it is
+        missing, resampling and then correcting the duration transposes just
+        as accurately; what it cannot do is leave the vocal-tract resonances
+        where they were, so a "preserved" character comes out sounding like a
+        smaller or larger person rather than the same person in a different
+        register. A degraded character beats a character that refuses to run.
+        """
+        ratio = 2 ** (semitones / 12.0)
+        if has_filter("rubberband"):
+            return ["rubberband=pitch=%.6f:formant=%s:pitchq=quality"
+                    % (ratio, formant)]
+        if formant == "preserved":
+            log.warning(
+                "این نسخه‌ی FFmpeg فیلتر rubberband را ندارد؛ زیر و بمی درست "
+                "جابه‌جا می‌شود ولی رنگ صدا هم با آن حرکت می‌کند. برای کیفیت "
+                "کامل، نسخه‌ی full را نصب کنید.")
+        rate = OUTPUT_SAMPLE_RATE
+        return (["aresample=%d" % rate,
+                 "asetrate=%d" % int(round(rate * ratio)),
+                 "aresample=%d" % rate]
+                + CharacterBuilder._tempo_chain(1.0 / ratio))
+
+    @staticmethod
     def build(spec):
         problems = CharacterBuilder.validate(spec)
         if problems:
@@ -1047,8 +1143,7 @@ class CharacterBuilder:
             # smaller throat actually does - right for a child, wrong for a
             # narrator who should still sound like an adult.
             formant = spec.get("formant") or "preserved"
-            parts.append("rubberband=pitch=%.6f:formant=%s:pitchq=quality"
-                         % (2 ** (semitones / 12.0), formant))
+            parts.extend(CharacterBuilder._pitch_chain(semitones, formant))
 
         shift = float(spec.get("freq_shift_hz") or 0.0)
         if abs(shift) > 1e-6:

@@ -50,6 +50,12 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem PyInstaller's scratch directory holds a copy of the executables that has no
+rem Python DLL beside it. Left in place it looks like a second, broken build,
+rem and double-clicking it fails with "Failed to load Python DLL". Removing it
+rem leaves exactly one runnable copy.
+rmdir /s /q build\work 2>nul
+
 echo.
 echo Done.  dist\TOPVOICE AI\
 echo Ship that whole folder. FFmpeg is not bundled: users install it with

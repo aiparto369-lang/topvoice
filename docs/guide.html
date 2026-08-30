@@ -288,6 +288,16 @@ footer{margin-top:76px;padding-top:26px;border-top:1px solid var(--rule);
     <pre>xattr -cr "/Applications/TOPVOICE AI.app"</pre>
   </div>
 
+  <div class="note warn">
+    <span class="tag">اگر خودتان برنامه را ساختید</span>
+    <p>برنامه‌ی قابل اجرا در پوشه‌ی <code>dist</code> است، نه <code>build</code>.
+    پوشه‌ی <code>build/work</code> فضای کار موقت ابزار بسته‌بندی است و کپی‌ای از فایل
+    اجرایی دارد که کتابخانه‌های پایتون کنارش نیست؛ اجرای آن با پیام
+    <span dir="ltr"><code>Failed to load Python DLL</code></span> شکست می‌خورد.</p>
+    <p>اسکریپت‌های ساخت این پوشه را در پایان خودشان پاک می‌کنند، پس فقط یک نسخه‌ی
+    قابل اجرا باقی می‌ماند: <code>dist/TOPVOICE AI/</code>.</p>
+  </div>
+
   <h3>چطور مطمئن شوم درست نصب شده؟</h3>
   <ul class="checklist">
     <li><b>برنامه باز می‌شود</b> و پنجره‌ای با نوار کناری و هفت تب می‌بینید.</li>
@@ -354,6 +364,18 @@ macOS  :  ~/Library/Application Support/TopVoiceAI/</pre>
     لانچر پیش از اجرا می‌گوید و دستور نصبش را نشان می‌دهد:</p>
     <pre>ویندوز:  winget install Gyan.FFmpeg
 مک   :  brew install ffmpeg</pre>
+  <div class="note">
+    <span class="tag">کیفیت کاراکترهای زیر و بم‌دار</span>
+    <p>نه هر بیلد FFmpeg همه‌ی فیلترها را دارد. <code>rubberband</code> کتابخانه‌ی جانبی
+    است: بیلد <span dir="ltr"><code>Gyan.FFmpeg</code></span> ویندوز آن را دارد، بیلد
+    Homebrew مک ندارد.</p>
+    <p>هیچ کاراکتری به‌خاطرش از کار نمی‌افتد. برنامه در نبودش از بازنمونه‌برداری استفاده
+    می‌کند که زیر و بمی را تا <strong>۰٫۰۶ نیم‌پرده</strong> دقیق جابه‌جا می‌کند و طول
+    فایل را هم نگه می‌دارد. تنها تفاوت این است که رنگ صدا همراه زیر و بمی حرکت می‌کند،
+    پس کاراکترهایی مثل «تریلر عمیق» که باید گوینده را هم‌اندازه نگه دارند، کمی درشت‌تر
+    یا ریزتر شنیده می‌شوند. هر بار که این مسیر به کار بیفتد، در لاگ برنامه نوشته
+    می‌شود.</p>
+  </div>
   </div>
 </section>
 

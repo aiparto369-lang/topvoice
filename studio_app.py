@@ -365,10 +365,35 @@ class TopVoiceStudio(ctk.CTk):
         ("wizard", "کالیبراسیون برای دیگران", "Voice Calibration"),
     )
 
+    def _apply_window_icon(self) -> None:
+        """Put the application icon on the window and the taskbar button.
+
+        A frozen build gets its icon from the executable, but running from
+        source does not, and on Windows the taskbar reads the window icon
+        rather than the file's. Purely cosmetic, so any failure here is
+        swallowed: an odd window manager must not stop the studio opening.
+        """
+        for folder in (BUNDLE_DIR, SCRIPT_DIR):
+            ico = folder / "packaging" / "icon.ico"
+            png = folder / "packaging" / "icon.png"
+            try:
+                if sys.platform == "win32" and ico.exists():
+                    # `default` hands the icon to the dialogs as well, so a file
+                    # picker does not open wearing the bare Tk feather.
+                    self.iconbitmap(default=str(ico))
+                    return
+                if png.exists():
+                    self._icon_image = tk.PhotoImage(file=str(png))
+                    self.iconphoto(True, self._icon_image)
+                    return
+            except Exception:
+                continue
+
     def __init__(self):
         super().__init__()
         self.title(f"{APP_NAME} - استودیوی مسترینگ صدا")
         self.configure(fg_color=T.bg)
+        self._apply_window_icon()
 
         self._fit_to_display()
 

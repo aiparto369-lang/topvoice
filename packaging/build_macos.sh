@@ -34,6 +34,10 @@ python3 -m PyInstaller --noconfirm --distpath dist --workpath build/work packagi
 echo "[4/4] Smoke-testing the bundle..."
 python3 packaging/smoke_test.py "dist/TOPVOICE AI.app"
 
+# PyInstaller's scratch directory holds a copy of the binaries with no
+# interpreter beside them; left in place it looks like a second, broken build.
+rm -rf build/work
+
 APP="dist/TOPVOICE AI.app"
 if [[ -d "$APP" ]]; then
     # Unsigned bundles are quarantined on first open; this makes a locally built

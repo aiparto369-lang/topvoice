@@ -466,6 +466,34 @@ class TopVoiceTests(unittest.TestCase):
                 shifted = 12 * np.log2(self._median_f0(result) / base)
                 self.assertAlmostEqual(shifted, declared, delta=1.2)
 
+    def test_32b_pitch_survives_an_ffmpeg_without_rubberband(self):
+        """The builds our own install instructions produce lack rubberband.
+
+        `winget install Gyan.FFmpeg` and `choco install ffmpeg` both deliver
+        the "essentials" build, which has no librubberband. Nine characters
+        transpose pitch, so the fallback is not an edge case - it is what most
+        users will actually run.
+        """
+        import voice_signature_engine as engine
+        real = engine._FILTERS_AVAILABLE
+        try:
+            engine._FILTERS_AVAILABLE = frozenset(
+                f for f in engine.available_filters() if f != "rubberband")
+            self.assertFalse(engine.has_filter("rubberband"))
+            base = self._median_f0(self.voice)
+            for name in ("deep_trailer", "child"):
+                with self.subTest(character=name):
+                    declared = float(load_character(name)["pitch_semitones"])
+                    result = self.proc.process_file(
+                        str(self.voice), output_path=str(self.out(f"fb_{name}.wav")),
+                        target_lufs=-16.0, target_tp=-1.0, character=name,
+                        output_format="wav", verify_output=False)
+                    shifted = 12 * np.log2(self._median_f0(result) / base)
+                    self.assertAlmostEqual(shifted, declared, delta=1.2)
+                    self.assertEqual(probe_media(result)["sample_rate"], SR)
+        finally:
+            engine._FILTERS_AVAILABLE = real
+
     def test_33_a_character_still_meets_the_delivery_target(self):
         """The character owns the tone; loudness normalisation still runs after."""
         for name in ("telephone", "demon", "robot"):

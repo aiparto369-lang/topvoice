@@ -31,14 +31,32 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install FFmpeg (needed by the test suite)
+      # The "full" build, deliberately: the default `choco install ffmpeg`
+      # package is the essentials build, which has no librubberband. The code
+      # falls back when rubberband is absent (test_32b covers that path), but
+      # CI should exercise the primary path too.
+      - name: Install FFmpeg
         shell: bash
         run: |
           if [[ "${{ matrix.name }}" == "windows" ]]; then
-            choco install ffmpeg -y --no-progress
+            choco install ffmpeg-full -y --no-progress
           else
             brew install ffmpeg
           fi
+
+      # When the suite fails on a runner and passes on a developer machine,
+      # the difference is almost always in here.
+      - name: Report the FFmpeg build
+        shell: bash
+        run: |
+          ffmpeg -hide_banner -version | head -1
+          for f in rubberband afreqshift asubboost aexciter acrusher deesser                    asoftclip alimiter sidechaincompress afftdn loudnorm; do
+            if ffmpeg -hide_banner -filters 2>/dev/null | awk '{print $2}' | grep -qx "$f"; then
+              echo "  present  $f"
+            else
+              echo "  ABSENT   $f"
+            fi
+          done
 
       - name: Install dependencies
         run: |
@@ -112,6 +130,10 @@ jobs:
             ```
 
             اگر نصب نباشد، برنامه هنگام اجرا می‌گوید و همین دستور را نشان می‌دهد.
+
+            نسخه‌ی مکِ FFmpeg فیلتر `rubberband` را ندارد. هیچ کاراکتری از کار
+            نمی‌افتد — برنامه در نبودش زیر و بمی را با روش دیگری و با دقت ۰٫۰۶
+            نیم‌پرده جابه‌جا می‌کند — فقط رنگ صدا هم کمی همراهش حرکت می‌کند.
 
             راهنمای کامل: `docs/guide.html` داخل بسته.
 
