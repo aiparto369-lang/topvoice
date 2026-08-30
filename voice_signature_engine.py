@@ -343,11 +343,12 @@ def available_filters() -> frozenset:
     """The filter names this FFmpeg build actually carries.
 
     Not every build carries every filter. `rubberband` in particular is an
-    optional external library: the "full" Gyan build has it, the "essentials"
-    build that `winget install Gyan.FFmpeg` and `choco install ffmpeg` deliver
-    does not. Nine of the shipped characters transpose pitch, so assuming it is
-    present means those characters fail on the very builds our own install
-    instructions produce. Probed once and cached.
+    optional external library: the full Gyan build that `winget install
+    Gyan.FFmpeg` delivers has it, while Homebrew's formula and Chocolatey's
+    `ffmpeg` package do not. Nine of the shipped characters transpose pitch,
+    so assuming it is present means those characters fail for every macOS user
+    who followed this project's own install instructions. Probed once and
+    cached.
     """
     global _FILTERS_AVAILABLE
     if _FILTERS_AVAILABLE is None:
@@ -374,7 +375,7 @@ def available_filters() -> frozenset:
             pass
         # Reproducing "it works here but not on their machine" needs a way to
         # pretend a filter is missing. Homebrew's FFmpeg and Chocolatey's
-        # essentials package both ship without rubberband, so this is the
+        # `ffmpeg` package both ship without rubberband, so this is the
         # difference that actually comes up in support.
         hidden = {n.strip() for n in
                   os.environ.get("TOPVOICE_DISABLE_FILTERS", "").split(",")
@@ -1220,8 +1221,8 @@ class CharacterBuilder:
         """Transpose by `semitones`, using whatever this FFmpeg build offers.
 
         rubberband is the right tool and the only one that can hold the
-        formants still, but it is an optional external library that the
-        "essentials" builds most people install do not carry. Where it is
+        formants still, but it is an optional external library that
+        Homebrew's build and Chocolatey's do not carry. Where it is
         missing, resampling and then correcting the duration transposes just
         as accurately; what it cannot do is leave the vocal-tract resonances
         where they were, so a "preserved" character comes out sounding like a

@@ -487,12 +487,12 @@ class TopVoiceTests(unittest.TestCase):
                 self.assertAlmostEqual(shifted, declared, delta=1.2)
 
     def test_32b_pitch_survives_an_ffmpeg_without_rubberband(self):
-        """The builds our own install instructions produce lack rubberband.
+        """The build our own macOS instructions produce lacks rubberband.
 
-        `winget install Gyan.FFmpeg` and `choco install ffmpeg` both deliver
-        the "essentials" build, which has no librubberband. Nine characters
-        transpose pitch, so the fallback is not an edge case - it is what most
-        users will actually run.
+        Homebrew's formula does not depend on librubberband, and neither does
+        Chocolatey's `ffmpeg` package; the runner confirmed it. Nine characters
+        transpose pitch, so the fallback is not an edge case - it is what every
+        macOS user will actually run.
         """
         import voice_signature_engine as engine
         real = engine._FILTERS_AVAILABLE

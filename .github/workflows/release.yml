@@ -31,10 +31,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      # The "full" build, deliberately: the default `choco install ffmpeg`
-      # package is the essentials build, which has no librubberband. The code
-      # falls back when rubberband is absent (test_32b covers that path), but
-      # CI should exercise the primary path too.
+      # The "full" build on Windows, deliberately: the plain `choco install
+      # ffmpeg` package has no librubberband and no libsoxr. The code adapts
+      # when they are missing - the macOS runner exercises exactly that, since
+      # Homebrew's build has neither - but one runner should cover the path
+      # taken when everything is present.
       - name: Install FFmpeg
         shell: bash
         run: |
@@ -156,9 +157,17 @@ jobs:
 
             اگر نصب نباشد، برنامه هنگام اجرا می‌گوید و همین دستور را نشان می‌دهد.
 
-            نسخه‌ی مکِ FFmpeg فیلتر `rubberband` را ندارد. هیچ کاراکتری از کار
-            نمی‌افتد — برنامه در نبودش زیر و بمی را با روش دیگری و با دقت ۰٫۰۶
-            نیم‌پرده جابه‌جا می‌کند — فقط رنگ صدا هم کمی همراهش حرکت می‌کند.
+            برنامه توان بیلد نصب‌شده را یک بار می‌سنجد و خودش را با آن تطبیق
+            می‌دهد، پس روی هر نسخه‌ای از FFmpeg کار می‌کند. نسخه‌ی مکِ Homebrew
+            سه کتابخانه‌ی اختیاری را ندارد و اثرش این است:
+
+            | نبود | اثر |
+            |---|---|
+            | `libsoxr` | از resampler داخلی استفاده می‌شود؛ تفاوت شنیداری ندارد |
+            | `librubberband` | زیر و بمی با دقت ۰٫۰۶ نیم‌پرده جابه‌جا می‌شود، ولی رنگ صدا هم کمی همراهش حرکت می‌کند |
+            | `libvorbis` | فرمت OGG در منوی تبدیل ظاهر نمی‌شود |
+
+            WAV و FLAC به هیچ کتابخانه‌ی جانبی نیاز ندارند و همیشه در دسترس‌اند.
 
             راهنمای کامل: `docs/guide.html` داخل بسته.
 
