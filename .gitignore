@@ -67,3 +67,6 @@ prototypes/
 *.mp3
 !presets/*.mp3
 character_demo/
+
+# Local launch configuration for the browser preview
+.claude/launch.json

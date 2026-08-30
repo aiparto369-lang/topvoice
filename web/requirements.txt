@@ -1,0 +1,11 @@
+# The web layer, on top of the engine's own requirements.txt in the repo root.
+#
+#   pip install -r requirements.txt -r web/requirements.txt
+#
+# customtkinter is deliberately not needed here: the server imports the engine,
+# never the desktop interface, so a container has no reason to carry a GUI
+# toolkit or the X libraries it drags in.
+
+fastapi>=0.110
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9

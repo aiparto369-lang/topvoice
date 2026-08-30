@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOPVOICE AI — استودیوی مسترینگ صدای هوشمند</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#06080D; --nav:#0A0D15; --card:#111622; --card-high:#171F30;
+  --input-bg:#090D15; --border:#1E273D; --border-active:#00F5D4;
+  --accent:#00F5D4; --accent-hover:#00D2B6; --accent-ink:#02120F;
+  --blue:#3B82F6; --purple:#8B5CF6; --purple-hover:#7C3AED;
+  --green:#10B981; --major:#E0A55C;
+  --red:#FF7A93; --red-surface:#241119; --red-surface-hover:#381A25;
+  --text-hi:#F8FAFC; --text-med:#94A3B8; --text-low:#64748B;
+  --log-ink:#67E8F9; --btn:#1E293B; --btn-hover:#334155;
+  --nav-item:#0E1320; --nav-item-hover:#182236; --nav-item-active:#1E293B;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text-hi);
+  font-family:"Vazirmatn",system-ui,"Segoe UI",sans-serif;
+  font-size:15px; line-height:1.75; direction:rtl;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- Shell Layout ---------- */
+.shell{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+.sidebar{
+  background:var(--nav); border-inline-start:1px solid var(--border);
+  padding:18px 14px; display:flex; flex-direction:column; gap:6px;
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+}
+.brand-box{padding:0 8px 14px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.brand-sup{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:0}
+.brand-title{font-size:24px;font-weight:900;letter-spacing:-.02em;margin:2px 0 0;color:var(--text-hi)}
+
+/* Sidebar Nav Items */
+.nav-btn{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  background:var(--nav-item);border:1px solid transparent;border-radius:8px;
+  padding:9px 12px;cursor:pointer;text-align:right;width:100%;
+  color:var(--text-hi);font-size:14px;font-weight:700;transition:all .15s ease;
+}
+.nav-btn .sub-en{font-size:11px;font-weight:400;color:var(--text-low);font-family:var(--mono);margin-top:1px}
+.nav-btn:hover{background:var(--nav-item-hover);color:#fff}
+.nav-btn[aria-selected="true"]{
+  background:var(--nav-item-active);color:var(--accent);
+  border-color:var(--border-active);box-shadow:0 0 12px rgba(0,245,212,.08);
+}
+.nav-btn[aria-selected="true"] .sub-en{color:var(--accent)}
+
+/* Active Signature Status Widget */
+.status-card{
+  background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:12px 14px;margin-top:auto;
+}
+.status-card-header{font-size:11px;font-weight:800;color:var(--green);letter-spacing:.05em;margin:0 0 4px}
+.status-card-title{font-size:13px;font-weight:700;color:var(--accent);margin:0;line-height:1.4}
+.status-card-ver{font-size:11px;color:var(--text-med);margin-top:2px}
+
+/* Cancel Processing Button */
+.btn-sidebar-cancel{
+  background:var(--red-surface);color:var(--red);border:1px solid var(--red);
+  border-radius:8px;padding:9px 12px;font-weight:700;font-size:13.5px;cursor:pointer;
+  width:100%;transition:all .15s ease;margin-top:6px;
+}
+.btn-sidebar-cancel:hover:not(:disabled){background:var(--red-surface-hover)}
+.btn-sidebar-cancel:disabled{opacity:.35;cursor:not-allowed;border-color:rgba(255,122,147,.3)}
+
+.sidebar-foot{
+  padding-top:12px;border-top:1px solid var(--border);
+  color:var(--text-med);font-size:11px;text-align:center;line-height:1.5;margin-top:6px;
+}
+
+/* ---------- Main Content Area ---------- */
+main{padding:26px 36px 90px;max-width:1080px}
+.panel[hidden]{display:none}
+.panel-header{margin-bottom:20px}
+h1{font-size:24px;font-weight:900;margin:0 0 4px;letter-spacing:-.015em}
+.sub{color:var(--text-med);margin:0;font-size:14px;max-width:70ch}
+
+/* Cards & Layout */
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:18px 20px;margin-bottom:14px;
+}
+.card-header-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card-title{font-size:15px;font-weight:700;margin:0;color:var(--text-hi)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+
+/* Field & Inputs */
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+label{display:block;font-size:13px;font-weight:700;color:var(--text-med);margin-bottom:6px}
+select,input[type=text],input[type=number]{
+  width:100%;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;font-size:14px;color:var(--text-hi);transition:border-color .15s ease;
+}
+select:focus,input:focus{border-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--purple);cursor:pointer}
+
+/* Drop Zone File Picker */
+.drop{
+  border:1.5px dashed var(--border);border-radius:9px;background:var(--input-bg);
+  padding:16px 18px;text-align:center;cursor:pointer;transition:all .15s ease;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--card-high)}
+.drop-icon{font-size:24px;margin-bottom:4px;color:var(--accent)}
+.drop-title{font-size:14px;font-weight:600}
+.drop-hint{color:var(--text-low);font-size:12px;margin-top:2px}
+.drop-picked{color:var(--accent);font-family:var(--mono);font-size:12.5px;direction:ltr;margin-top:4px}
+.drop-probe{color:var(--green);font-family:var(--mono);font-size:12px;direction:ltr;margin-top:3px}
+.drop input{display:none}
+
+/* Segmented Buttons */
+.segmented{
+  display:inline-flex;background:var(--input-bg);border:1px solid var(--border);
+  border-radius:8px;padding:3px;gap:3px;
+}
+.seg-btn{
+  background:transparent;border:none;border-radius:6px;padding:7px 14px;
+  font-size:13px;font-weight:700;color:var(--text-med);cursor:pointer;transition:all .12s ease;
+}
+.seg-btn.active{background:var(--purple);color:#fff;box-shadow:0 0 10px rgba(139,92,246,.25)}
+
+/* Switches */
+.switch-row{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.switch{display:flex;align-items:center;gap:8px;color:var(--text-hi);font-size:13.5px;font-weight:600;cursor:pointer}
+.switch input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+
+/* Action Buttons */
+.actions-bar{margin:18px 0 10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.btn-primary{
+  background:var(--accent);color:var(--accent-ink);border:none;border-radius:9px;
+  padding:12px 28px;font-size:15.5px;font-weight:800;cursor:pointer;
+  transition:all .15s ease;display:inline-flex;align-items:center;gap:8px;
+}
+.btn-primary:hover:not(:disabled){background:var(--accent-hover);box-shadow:0 0 16px rgba(0,245,212,.2)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.btn-sec{
+  background:var(--btn);color:var(--text-hi);border:1px solid var(--border);
+  border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:all .12s;
+}
+.btn-sec:hover:not(:disabled){background:var(--btn-hover)}
+.btn-sec:disabled{opacity:.4;cursor:not-allowed}
+
+/* Progress & Job Execution */
+.job-container{
+  margin-top:14px;background:var(--card-high);border:1px solid var(--border);
+  border-radius:10px;padding:16px 18px;display:none;
+}
+.progress-bar-wrap{height:8px;background:#0A0F1A;border-radius:99px;overflow:hidden;margin:10px 0 8px}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--accent));width:0%;transition:width .25s ease}
+.job-meta-row{display:flex;justify-content:space-between;align-items:baseline;font-size:13px}
+.job-pct{font-family:var(--mono);font-size:12.5px;color:var(--accent);direction:ltr;font-weight:700}
+
+/* Real-time Monospace Console Log Box */
+.log-box{
+  background:var(--input-bg);border:1px solid var(--border);border-radius:8px;
+  padding:12px 14px;font-family:var(--mono);font-size:12.5px;color:var(--log-ink);
+  line-height:1.65;max-height:190px;overflow-y:auto;white-space:pre-wrap;
+  direction:ltr;text-align:left;margin-top:12px;
+}
+.log-box:empty{display:none}
+
+/* Audio Player Section */
+.player-box{
+  background:var(--input-bg);border:1px solid var(--border);border-radius:8px;
+  padding:14px 16px;margin-top:14px;
+}
+.player-title{font-size:13px;font-weight:700;color:var(--accent);margin:0 0 8px}
+audio{width:100%;height:38px;filter:invert(.88) hue-rotate(140deg);border-radius:6px}
+
+/* Alerts & Badges */
+.banner-info{
+  background:#0B1A1B;border-inline-start:3px solid var(--accent);border-radius:0 8px 8px 0;
+  padding:10px 14px;font-size:13px;color:var(--text-med);margin-bottom:12px;
+}
+.banner-warn{
+  background:#1C1710;border-inline-start:3px solid var(--major);border-radius:0 8px 8px 0;
+  padding:10px 14px;font-size:13px;color:#FDE68A;margin-bottom:12px;
+}
+.tag-badge{
+  font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.05em;
+  padding:2px 6px;border-radius:4px;background:#0F2A26;color:var(--accent);
+  margin-inline-start:6px;display:inline-block;
+}
+.tag-badge.effect{background:#241A33;color:#C4B5FD}
+.meta-readout{font-family:var(--mono);font-size:12px;color:var(--accent);direction:ltr;text-align:right;margin-top:4px}
+.source-readout{font-size:12px;color:var(--text-med);margin-top:3px}
+
+.dl-btn{
+  display:inline-flex;align-items:center;gap:6px;margin-top:10px;
+  background:var(--green);color:#04150E;border-radius:8px;
+  padding:10px 22px;font-weight:800;text-decoration:none;font-size:14px;
+  transition:all .12s;
+}
+.dl-btn:hover{background:#16D799;box-shadow:0 0 14px rgba(16,185,129,.3)}
+
+/* Offline & Error box */
+.offline-banner{
+  background:#2A1116;border:1px solid #4A1D28;color:#FFC9D3;border-radius:8px;
+  padding:12px 16px;margin-bottom:18px;font-size:13.5px;display:none;
+}
+
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;border-inline-start:none;border-bottom:1px solid var(--border)}
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  main{padding:18px 16px 60px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ================= SIDEBAR ================= -->
+  <nav class="sidebar">
+    <div class="brand-box">
+      <p class="brand-sup">NEURAL AUDIO ENGINE</p>
+      <p class="brand-title">TOPVOICE</p>
+    </div>
+
+    <button class="nav-btn" data-panel="master" aria-selected="true">
+      <span>مسترینگ صدای گوینده</span>
+      <span class="sub-en">Voice Mastering</span>
+    </button>
+    <button class="nav-btn" data-panel="video">
+      <span>روتوش صدای ویدیو</span>
+      <span class="sub-en">Video Voice Retouching</span>
+    </button>
+    <button class="nav-btn" data-panel="character">
+      <span>کاراکترهای صدا</span>
+      <span class="sub-en">Voice Characters</span>
+    </button>
+    <button class="nav-btn" data-panel="ducking">
+      <span>موزیک و داکینگ هوشمند</span>
+      <span class="sub-en">Podcast Music & Ducking</span>
+    </button>
+    <button class="nav-btn" data-panel="convert">
+      <span>مبدل فرمت‌های صوتی</span>
+      <span class="sub-en">Audio Converter</span>
+    </button>
+    <button class="nav-btn" data-panel="wizard">
+      <span>کالیبراسیون و تطبیق مرجع</span>
+      <span class="sub-en">Calibration & Matcher</span>
+    </button>
+    <button class="nav-btn" data-panel="about">
+      <span>درباره و حریم خصوصی</span>
+      <span class="sub-en">About & Privacy</span>
+    </button>
+
+    <!-- Active Signature Widget -->
+    <div class="status-card">
+      <p class="status-card-header">● ACTIVE SIGNATURE</p>
+      <p class="status-card-title" id="side-active-sig">امضای شخصی (Frozen v1.0)</p>
+      <p class="status-card-ver" id="side-active-ver">نسخه ۱.۰</p>
+    </div>
+
+    <!-- Quick Cancel -->
+    <button class="btn-sidebar-cancel" id="side-cancel-btn" disabled>لغو پردازش جاری</button>
+
+    <div class="sidebar-foot">
+      ساخته شده توسط تیم اوراتوس<br>
+      <span id="side-ver">v…</span>
+    </div>
+  </nav>
+
+  <!-- ================= MAIN PANELS ================= -->
+  <main>
+    <div class="offline-banner" id="offline-box"></div>
+
+    <!-- 1. MASTERING PANEL -->
+    <section class="panel" id="panel-master">
+      <div class="panel-header">
+        <h1>مسترینگ صدای گوینده</h1>
+        <p class="sub">مسترینگ دو-پاس بر اساس استاندارد EBU R128 با حفظ فرمانت‌های گفتار، رفع تیزی فرکانس‌ها و یکنواخت‌سازی هوشمند بلندی صدا.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">فایل صوتی خام</p></div>
+        <div class="drop" data-input="master-file">
+          <div class="drop-icon">🎙️</div>
+          <div class="drop-title">فایل صوتی یا ویدیویی را اینجا رها کنید یا کلیک کنید</div>
+          <div class="drop-hint">فرمت‌های WAV, MP3, M4A, FLAC, AAC, OGG, MP4 — سقف <span data-cap></span> مگابایت</div>
+          <div class="drop-picked" id="master-file-picked"></div>
+          <div class="drop-probe" id="master-file-probe"></div>
+          <input type="file" id="master-file" accept="audio/*,video/*">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">تنظیمات پلتفرم و امضا</p></div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="master-platform">پلتفرم انتشار:</label>
+            <select id="master-platform" data-platforms></select>
+          </div>
+          <div class="field">
+            <label for="master-preset">پروفایل امضا:</label>
+            <select id="master-preset" data-presets></select>
+          </div>
+        </div>
+
+        <div class="banner-info" id="master-platform-desc" style="margin-top:10px"></div>
+        <div class="meta-readout" id="master-platform-target"></div>
+        <div class="source-readout" id="master-platform-src"></div>
+        <div class="source-readout" id="master-sig-hint" style="color:var(--text-low);margin-top:4px"></div>
+
+        <div style="margin-top:10px">
+          <button class="btn-sec" id="master-use-rec-sig">اعمال امضای پیشنهادی پلتفرم</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">گزینه‌های پردازش و قالب خروجی</p></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+          <div class="switch-row">
+            <label class="switch"><input type="checkbox" id="master-silence"> حذف خودکار سکوت‌های اضافی</label>
+            <label class="switch"><input type="checkbox" id="master-denoise"> کاهش نویز زمینه</label>
+          </div>
+          <div>
+            <label style="font-size:12px;margin-bottom:4px">قالب خروجی:</label>
+            <div class="segmented" id="master-format-seg">
+              <button class="seg-btn" data-val="both">WAV و MP3</button>
+              <button class="seg-btn active" data-val="wav">فقط WAV</button>
+              <button class="seg-btn" data-val="mp3">فقط MP3</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions-bar">
+        <button class="btn-primary" data-run="master">⚡ پردازش و مسترینگ هوشمند</button>
+      </div>
+
+      <div class="job-container" data-job="master"></div>
+    </section>
+
+    <!-- 2. VIDEO RETOUCH PANEL -->
+    <section class="panel" id="panel-video" hidden>
+      <div class="panel-header">
+        <h1>روتوش صدای ویدیوهای آموزشی</h1>
+        <p class="sub">بدون حذف سکوت، تصویر کپی مستقیم شده و ۱۰۰٪ دست‌نخورده می‌ماند. با فعال‌سازی حذف سکوت، تصویر نیز برش خورده و مجدداً کدگذاری می‌شود.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">فایل ویدیوی ورودی</p></div>
+        <div class="drop" data-input="video-file">
+          <div class="drop-icon">🎬</div>
+          <div class="drop-title">فایل ویدیو را اینجا رها کنید یا کلیک کنید</div>
+          <div class="drop-hint">MP4, MOV, MKV, AVI, WEBM, M4V — سقف <span data-cap></span> مگابایت</div>
+          <div class="drop-picked" id="video-file-picked"></div>
+          <div class="drop-probe" id="video-file-probe"></div>
+          <input type="file" id="video-file" accept="video/*">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar">
+          <p class="card-title">موزیک پس‌زمینه <span style="font-size:12px;color:var(--text-low);font-weight:400">(اختیاری)</span></p>
+        </div>
+        <div class="drop" data-input="video-bgm">
+          <div class="drop-icon">🎵</div>
+          <div class="drop-title">تراک موزیک (اختیاری)</div>
+          <div class="drop-hint">اگر موزیک کوتاه‌تر باشد خودکار تکرار می‌شود</div>
+          <div class="drop-picked" id="video-bgm-picked"></div>
+          <div class="drop-probe" id="video-bgm-probe"></div>
+          <input type="file" id="video-bgm" accept="audio/*">
+        </div>
+
+        <div class="grid-2" style="margin-top:14px">
+          <div class="field">
+            <label>ولوم موزیک: <span class="meta-readout" id="video-bgmvol-val" style="display:inline">−22 dB</span></label>
+            <input type="range" id="video-bgmvol" min="-36" max="-12" value="-22">
+          </div>
+          <div class="field">
+            <label>عمق داکینگ: <span class="meta-readout" id="video-duck-val" style="display:inline">15 dB</span></label>
+            <input type="range" id="video-duck" min="4" max="24" value="15">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">پلتفرم و گزینه‌های ریمکس</p></div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="video-platform">پلتفرم انتشار:</label>
+            <select id="video-platform" data-platforms></select>
+          </div>
+          <div class="field">
+            <label for="video-preset">پروفایل امضا:</label>
+            <select id="video-preset" data-presets></select>
+          </div>
+        </div>
+
+        <div class="switch-row" style="margin-top:14px">
+          <label class="switch"><input type="checkbox" id="video-silence"> حذف سکوت‌ها (تصویر بازرمزگذاری می‌شود)</label>
+          <label class="switch"><input type="checkbox" id="video-denoise"> کاهش نویز زمینه</label>
+        </div>
+
+        <div class="banner-warn" id="video-silence-warn" style="display:none;margin-top:12px">
+          <b>نکته درباره‌ی حذف سکوت:</b> با فعال‌سازی این گزینه، تصویر ویدیو نیز در نقاط بی‌صدا برش خورده و فریم‌ها مجدداً انکود می‌شوند تا هماهنگی لب و صدا حفظ شود.
+        </div>
+      </div>
+
+      <div class="actions-bar">
+        <button class="btn-primary" data-run="video">⚡ روتوش صدا و ریمکس ویدیو</button>
+      </div>
+
+      <div class="job-container" data-job="video"></div>
+    </section>
+
+    <!-- 3. VOICE CHARACTERS PANEL -->
+    <section class="panel" id="panel-character" hidden>
+      <div class="panel-header">
+        <h1>کاراکترهای تغییر صدا</h1>
+        <p class="sub">کاراکتر، کل رنگ صدا را در دست می‌گیرد و جای امضا را پر می‌کند. بلندی خروجی همچنان طبق استاندارد پلتفرم تنظیم می‌شود.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">فایل ورودی (صوتی یا ویدیو)</p></div>
+        <div class="drop" data-input="char-file">
+          <div class="drop-icon">🎭</div>
+          <div class="drop-title">فایل صوت یا ویدیو را انتخاب کنید</div>
+          <div class="drop-hint">سقف <span data-cap></span> مگابایت</div>
+          <div class="drop-picked" id="char-file-picked"></div>
+          <div class="drop-probe" id="char-file-probe"></div>
+          <input type="file" id="char-file" accept="audio/*,video/*">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">انتخاب کاراکتر و پلتفرم</p></div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="char-name">کاراکتر مورد نظر:</label>
+            <select id="char-name" data-characters></select>
+          </div>
+          <div class="field">
+            <label for="char-platform">پلتفرم خروجی:</label>
+            <select id="char-platform" data-platforms></select>
+          </div>
+        </div>
+
+        <div class="banner-info" id="char-note-box" style="margin-top:10px"></div>
+        <div class="meta-readout" id="char-dsp-detail"></div>
+      </div>
+
+      <div class="actions-bar">
+        <button class="btn-primary" data-run="character">⚡ اعمال کاراکتر</button>
+      </div>
+
+      <div class="job-container" data-job="character"></div>
+    </section>
+
+    <!-- 4. PODCAST DUCKING PANEL -->
+    <section class="panel" id="panel-ducking" hidden>
+      <div class="panel-header">
+        <h1>موزیک و داکینگ ساید‌چین پادکست</h1>
+        <p class="sub">صدای گوینده ابتدا مستر می‌شود، سپس موزیک زیر آن با افت هوشمند (Sidechain Ducking) هنگام کلام میکس می‌گردد.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header-bar"><p class="card-title">۱. صدای گوینده</p></div>
+          <div class="drop" data-input="duck-voice">
+            <div class="drop-icon">🗣️</div>
+            <div class="drop-title">فایل کلام</div>
+            <div class="drop-picked" id="duck-voice-picked"></div>
+            <div class="drop-probe" id="duck-voice-probe"></div>
+            <input type="file" id="duck-voice" accept="audio/*,video/*">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-bar"><p class="card-title">۲. تراک موزیک</p></div>
+          <div class="drop" data-input="duck-bgm">
+            <div class="drop-icon">🎼</div>
+            <div class="drop-title">فایل موزیک</div>
+            <div class="drop-picked" id="duck-bgm-picked"></div>
+            <div class="drop-probe" id="duck-bgm-probe"></div>
+            <input type="file" id="duck-bgm" accept="audio/*">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">تنظیمات میکس و داکینگ</p></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>عمق داکینگ: <span class="meta-readout" id="duck-depth-val" style="display:inline">15 dB</span></label>
+            <input type="range" id="duck-depth" min="4" max="24" value="15">
+          </div>
+          <div class="field">
+            <label>ولوم موزیک: <span class="meta-readout" id="duck-bgmvol-val" style="display:inline">−22 dB</span></label>
+            <input type="range" id="duck-bgmvol" min="-36" max="-12" value="-22">
+          </div>
+          <div class="field">
+            <label for="duck-platform">پلتفرم انتشار:</label>
+            <select id="duck-platform" data-platforms></select>
+          </div>
+        </div>
+
+        <div class="switch-row" style="margin-top:12px">
+          <label class="switch"><input type="checkbox" id="duck-master" checked> مسترینگ صدا پیش از میکس</label>
+        </div>
+        <div class="banner-info" style="margin-top:12px">
+          عمق داکینگ بر حسب دسی‌بل واقعی اعمال شده و آستانه‌ی فعال‌سازی بر اساس تراز صدای گوینده محاسبه می‌شود.
+        </div>
+      </div>
+
+      <div class="actions-bar">
+        <button class="btn-primary" data-run="ducking">⚡ ایجاد خروجی پادکست با داکینگ خودکار</button>
+      </div>
+
+      <div class="job-container" data-job="ducking"></div>
+    </section>
+
+    <!-- 5. AUDIO CONVERTER PANEL -->
+    <section class="panel" id="panel-convert" hidden>
+      <div class="panel-header">
+        <h1>مبدل فرمت‌های صوتی و تصویری</h1>
+        <p class="sub">تبدیل سریع فایل‌ها بدون تغییر در تعادل صدا، مبتنی بر موتور FFmpeg سرور.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">فایل ورودی</p></div>
+        <div class="drop" data-input="conv-file">
+          <div class="drop-icon">🔄</div>
+          <div class="drop-title">فایل را برای تبدیل انتخاب کنید</div>
+          <div class="drop-picked" id="conv-file-picked"></div>
+          <div class="drop-probe" id="conv-file-probe"></div>
+          <input type="file" id="conv-file" accept="audio/*,video/*">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">مشخصات خروجی</p></div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="conv-format">فرمت مقصد:</label>
+            <select id="conv-format" data-formats></select>
+          </div>
+          <div class="field">
+            <label for="conv-bitrate">بیت‌ریت:</label>
+            <select id="conv-bitrate">
+              <option value="320k">320 kbps</option>
+              <option value="256k">256 kbps</option>
+              <option value="192k">192 kbps</option>
+              <option value="128k">128 kbps</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="conv-rate">سمپل‌ریت:</label>
+            <select id="conv-rate">
+              <option value="48000">48000 Hz</option>
+              <option value="44100">44100 Hz</option>
+              <option value="96000">96000 Hz</option>
+              <option value="32000">32000 Hz</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions-bar">
+        <button class="btn-primary" data-run="convert">⚡ تبدیل فرمت</button>
+      </div>
+
+      <div class="job-container" data-job="convert"></div>
+    </section>
+
+    <!-- 6. CALIBRATION & MATCHER (WIZARD) PANEL -->
+    <section class="panel" id="panel-wizard" hidden>
+      <div class="panel-header">
+        <h1>کالیبراسیون و تطبیق مرجع (Reference Matcher)</h1>
+        <p class="sub">استخراج فرمانت‌ها و فرکانس پایه‌ی صدای شما، ساخت پریست اختصاصی و تطبیق تعادل تُنال با فایل مرجع تجاری.</p>
+      </div>
+
+      <!-- Part A: Voice Analysis & Custom Preset -->
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">بخش ۱: تحلیل آکوستیک و استخراج مشخصات گوینده</p></div>
+        <div class="banner-info">یک نمونه صدای خام بدهید تا مشخصات فرکانسی و فرمانت‌های کلامی استخراج شود.</div>
+        
+        <div class="drop" data-input="wiz-file">
+          <div class="drop-icon">🎙️</div>
+          <div class="drop-title">نمونه‌ی صدای خام گوینده</div>
+          <div class="drop-picked" id="wiz-file-picked"></div>
+          <div class="drop-probe" id="wiz-file-probe"></div>
+          <input type="file" id="wiz-file" accept="audio/*,video/*">
+        </div>
+
+        <div class="field" style="margin-top:12px">
+          <label for="wiz-preset-name">نام پریست جدید (اختیاری برای ذخیره):</label>
+          <input type="text" id="wiz-preset-name" placeholder="مثلاً: speaker_ali">
+        </div>
+
+        <div class="actions-bar" style="margin-top:12px">
+          <button class="btn-sec" data-run="wiz-analyze">تحلیل صدا و استخراج فرمانت‌ها</button>
+          <button class="btn-primary" data-run="wiz-preset">تحلیل و ساخت پریست جدید</button>
+        </div>
+      </div>
+
+      <!-- Part B: Reference Matcher -->
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">بخش ۲: تطبیق تُنال با فایل صوتی مرجع (Reference Matching)</p></div>
+        <div class="banner-info">
+          یک فایل مرجع باکیفیت بدهید تا تعادل تُنال آن اندازه‌گیری شده و یک منحنی EQ تطبیقی برای نزدیک‌سازی صدای شما به آن ساخته شود.
+        </div>
+
+        <div class="drop" data-input="ref-file">
+          <div class="drop-icon">🎧</div>
+          <div class="drop-title">فایل صوتی مرجع (صدای ایده‌آل)</div>
+          <div class="drop-picked" id="ref-file-picked"></div>
+          <div class="drop-probe" id="ref-file-probe"></div>
+          <input type="file" id="ref-file" accept="audio/*,video/*">
+        </div>
+
+        <div class="grid-2" style="margin-top:12px">
+          <div class="field">
+            <label>شدت تطبیق: <span class="meta-readout" id="ref-strength-val" style="display:inline">80%</span></label>
+            <input type="range" id="ref-strength" min="10" max="100" value="80">
+          </div>
+          <div class="field">
+            <label for="ref-preset-name">نام پریست خروجی تطبیق:</label>
+            <input type="text" id="ref-preset-name" placeholder="مثلاً: matched_reference" value="matched_reference">
+          </div>
+        </div>
+
+        <div class="actions-bar" style="margin-top:12px">
+          <button class="btn-primary" data-run="reference-match">⚡ اندازه‌گیری مرجع و ساخت پریست تطبیق</button>
+        </div>
+      </div>
+
+      <div class="job-container" data-job="wizard"></div>
+    </section>
+
+    <!-- 7. ABOUT & PRIVACY PANEL -->
+    <section class="panel" id="panel-about" hidden>
+      <div class="panel-header">
+        <h1>درباره TOPVOICE AI و مشخصات فنی</h1>
+        <p class="sub">موتور پردازش عصبی-آکوستیک توسعه‌یافته برای استودیوهای تولید محتوا، پادکست و دوره‌های آموزشی.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">حریم خصوصی و چرخه‌ی حیات فایل‌ها</p></div>
+        <div class="banner-warn">
+          <b>امنیت کامل فایل‌ها:</b> تمامی فایل‌های آپلود شده و فایل‌های خروجی در یک دایرکتوری ایزوله نگهداری شده و
+          <b>پس از <span data-retain></span> دقیقه به صورت خودکار و دائمی پاکسازی می‌شوند.</b>
+        </div>
+        <p style="color:var(--text-med);font-size:13.5px">
+          هیچ کپی پایداری روی سرور ذخیره نمی‌شود. اگر مایلید صدای شما اصلاً در اینترنت آپلود نشود، می‌توانید نسخه‌ی دسکتاپ برنامه را روی سیستم خود به صورت آفلاین اجرا کنید.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar"><p class="card-title">استانداردهای بلندی پلتفرم‌ها (EBU R128)</p></div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead>
+              <tr style="color:var(--text-low);border-bottom:1px solid var(--border)">
+                <th style="text-align:right;padding:8px">پلتفرم</th>
+                <th style="text-align:left;padding:8px">بلندی (LUFS)</th>
+                <th style="text-align:left;padding:8px">سقف پیک (dBTP)</th>
+                <th style="text-align:left;padding:8px">دامنه (LU)</th>
+                <th style="text-align:right;padding:8px">مرجع استاندارد</th>
+              </tr>
+            </thead>
+            <tbody id="platform-spec-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+let CONFIG = null;
+const files = {};           // inputId -> File
+const polls = {};           // jobKind -> intervalId
+let activeJobId = null;     // currently running job id for sidebar cancel
+
+/* ---------- App Initialization ---------- */
+async function initApp() {
+  try {
+    const res = await fetch("/api/config");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    CONFIG = await res.json();
+  } catch (err) {
+    showOffline("عدم برقراری ارتباط با وب‌سرور TOPVOICE AI:\n" + err);
+    return;
+  }
+
+  if (!CONFIG.ffmpeg.ok) {
+    showOffline(CONFIG.ffmpeg.note);
+  }
+
+  renderConfigData();
+  setupUIEvents();
+}
+
+function showOffline(msg) {
+  const box = $("#offline-box");
+  box.textContent = msg;
+  box.style.display = "block";
+  $$(".btn-primary, .btn-sec").forEach(b => b.disabled = true);
+}
+
+function renderConfigData() {
+  $("#side-ver").textContent = "v" + CONFIG.version;
+  const cap = CONFIG.limits.max_upload_mb;
+  const retain = CONFIG.limits.retain_minutes;
+  $$("[data-cap]").forEach(e => e.textContent = cap);
+  $$("[data-retain]").forEach(e => e.textContent = retain);
+
+  // Populate platforms
+  $$("[data-platforms]").forEach(sel => {
+    sel.innerHTML = "";
+    CONFIG.platforms.forEach(p => sel.append(new Option(p.id, p.id)));
+    sel.addEventListener("change", () => onPlatformChange(sel));
+  });
+  if ($("#master-platform")) onPlatformChange($("#master-platform"));
+
+  // Populate presets
+  $$("[data-presets]").forEach(sel => {
+    sel.innerHTML = "";
+    CONFIG.presets.forEach(p => {
+      const label = (CONFIG.profile_labels && CONFIG.profile_labels[p]) || p;
+      sel.append(new Option(label, p));
+    });
+    sel.addEventListener("change", updateActiveSignatureCard);
+  });
+  updateActiveSignatureCard();
+
+  // Populate converter formats
+  $$("[data-formats]").forEach(sel => {
+    sel.innerHTML = "";
+    CONFIG.formats.forEach(f => sel.append(new Option(f, f.toLowerCase())));
+  });
+  if ($("#conv-format")) onFormatChange($("#conv-format").value);
+
+  // Populate characters
+  const charSel = $("#char-name");
+  if (charSel) {
+    charSel.innerHTML = "";
+    CONFIG.characters.forEach(c => {
+      const badge = c.kind === "authentic" ? " [واقعی]" : " [جلوه]";
+      charSel.append(new Option(c.name + badge, c.id));
+    });
+    charSel.addEventListener("change", onCharacterChange);
+    onCharacterChange();
+  }
+
+  // Populate about table
+  const tbody = $("#platform-spec-table");
+  if (tbody) {
+    tbody.innerHTML = "";
+    CONFIG.platforms.forEach(p => {
+      const tr = document.createElement("tr");
+      tr.style.borderBottom = "1px solid var(--border)";
+      tr.innerHTML = `
+        <td style="padding:8px;font-weight:600">${esc(p.id)}</td>
+        <td style="padding:8px;font-family:var(--mono);direction:ltr;text-align:left">${p.lufs}</td>
+        <td style="padding:8px;font-family:var(--mono);direction:ltr;text-align:left">${p.tp}</td>
+        <td style="padding:8px;font-family:var(--mono);direction:ltr;text-align:left">${p.lra} LU</td>
+        <td style="padding:8px;color:var(--text-med)">${esc(p.authority || p.desc)}</td>
+      `;
+      tbody.append(tr);
+    });
+  }
+}
+
+function esc(s) {
+  const d = document.createElement("div");
+  d.textContent = s == null ? "" : String(s);
+  return d.innerHTML;
+}
+
+function updateActiveSignatureCard() {
+  const presetSel = $("#master-preset");
+  if (!presetSel) return;
+  const key = presetSel.value;
+  const label = (CONFIG.profile_labels && CONFIG.profile_labels[key]) || key;
+  $("#side-active-sig").textContent = label;
+}
+
+function onPlatformChange(sel) {
+  const p = CONFIG.platforms.find(x => x.id === sel.value);
+  if (!p) return;
+
+  if (sel.id === "master-platform") {
+    $("#master-platform-desc").textContent = p.desc || "";
+    $("#master-platform-target").textContent =
+      `${p.lufs} LUFS stereo  ·  ${p.mono_lufs || p.lufs - 3} mono   |   peak ${p.tp} dBTP   |   range ${p.lra} LU`;
+    $("#master-platform-src").textContent = `[${p.authority}] ${p.signature_reason || ""}`;
+    
+    const recPreset = p.signature;
+    const currentPreset = $("#master-preset").value;
+    const useBtn = $("#master-use-rec-sig");
+    if (recPreset) {
+      const recLabel = (CONFIG.profile_labels && CONFIG.profile_labels[recPreset]) || recPreset;
+      if (currentPreset === recPreset) {
+        $("#master-sig-hint").textContent = "✓ امضای انتخابی، پیشنهاد بهینه‌ی این پلتفرم است.";
+        $("#master-sig-hint").style.color = "var(--green)";
+        if (useBtn) useBtn.disabled = true;
+      } else {
+        $("#master-sig-hint").textContent = `پیشنهاد این پلتفرم «${recLabel}» است.`;
+        $("#master-sig-hint").style.color = "var(--text-med)";
+        if (useBtn) useBtn.disabled = false;
+      }
+    }
+  }
+}
+
+function onCharacterChange() {
+  const sel = $("#char-name");
+  if (!sel) return;
+  const c = CONFIG.characters.find(x => x.id === sel.value);
+  if (!c) return;
+
+  const isAuth = c.kind === "authentic";
+  const badgeHtml = isAuth ? '<span class="tag-badge">بازتولید واقعی</span>' : '<span class="tag-badge effect">جلوه</span>';
+  $("#char-note-box").innerHTML = `<b>${esc(c.name)}</b> ${badgeHtml}<br>${esc(c.note || "")}`;
+}
+
+function onFormatChange(fmt) {
+  const isLossless = ["wav", "flac"].includes(String(fmt).toLowerCase());
+  const brSel = $("#conv-bitrate");
+  if (brSel) brSel.disabled = isLossless;
+}
+
+/* ---------- UI Events & Navigation ---------- */
+function setupUIEvents() {
+  // Navigation Tabs
+  $$(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      $$(".nav-btn").forEach(b => b.setAttribute("aria-selected", String(b === btn)));
+      $$(".panel").forEach(p => p.hidden = (p.id !== "panel-" + btn.dataset.panel));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  // Recommended signature button
+  const useSigBtn = $("#master-use-rec-sig");
+  if (useSigBtn) {
+    useSigBtn.addEventListener("click", () => {
+      const p = CONFIG.platforms.find(x => x.id === $("#master-platform").value);
+      if (p && p.signature) {
+        $("#master-preset").value = p.signature;
+        updateActiveSignatureCard();
+        onPlatformChange($("#master-platform"));
+      }
+    });
+  }
+
+  // Format Segmented Buttons
+  $$("#master-format-seg .seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      $$("#master-format-seg .seg-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    });
+  });
+
+  // Sliders binding
+  bindSlider("video-bgmvol", "video-bgmvol-val", "dB");
+  bindSlider("video-duck", "video-duck-val", "dB");
+  bindSlider("duck-bgmvol", "duck-bgmvol-val", "dB");
+  bindSlider("duck-depth", "duck-depth-val", "dB");
+  bindSlider("ref-strength", "ref-strength-val", "%");
+
+  // Silence removal warning for video
+  const vidSil = $("#video-silence");
+  if (vidSil) {
+    vidSil.addEventListener("change", () => {
+      $("#video-silence-warn").style.display = vidSil.checked ? "block" : "none";
+    });
+  }
+
+  // Converter format change
+  const convFmt = $("#conv-format");
+  if (convFmt) {
+    convFmt.addEventListener("change", () => onFormatChange(convFmt.value));
+  }
+
+  // Sidebar Global Cancel Button
+  const cancelBtn = $("#side-cancel-btn");
+  if (cancelBtn) {
+    cancelBtn.addEventListener("click", async () => {
+      if (!activeJobId) return;
+      try {
+        await fetch(`/api/job/${activeJobId}/cancel`, { method: "POST" });
+        cancelBtn.disabled = true;
+      } catch (err) {}
+    });
+  }
+
+  // File Drop Zones & Media Probing
+  setupDropZones();
+
+  // Action Run Buttons
+  $$("[data-run]").forEach(btn => {
+    btn.addEventListener("click", () => executeJobPlan(btn.dataset.run, btn));
+  });
+}
+
+function bindSlider(id, labelId, unit) {
+  const el = $("#" + id), lbl = $("#" + labelId);
+  if (!el || !lbl) return;
+  const update = () => {
+    const v = Number(el.value);
+    lbl.textContent = (v < 0 ? "−" + Math.abs(v) : v) + " " + unit;
+  };
+  el.addEventListener("input", update);
+  update();
+}
+
+/* ---------- File Handling & Media Probing ---------- */
+function setupDropZones() {
+  $$(".drop").forEach(drop => {
+    const input = $("#" + drop.dataset.input);
+    const pickedBox = $("#" + drop.dataset.input + "-picked");
+    const probeBox = $("#" + drop.dataset.input + "-probe");
+
+    const onFileSelected = async (file) => {
+      if (!file) return;
+      files[input.id] = file;
+      if (pickedBox) {
+        pickedBox.textContent = `${file.name}  ·  ${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+      }
+      if (probeBox) {
+        probeBox.textContent = "در حال تحلیل مشخصات فایل...";
+        // Call probe endpoint
+        try {
+          const fd = new FormData();
+          fd.append("file", file);
+          const r = await fetch("/api/probe", { method: "POST", body: fd });
+          const res = await r.json();
+          if (res.ok && res.text) {
+            probeBox.textContent = res.text;
+          } else {
+            probeBox.textContent = "";
+          }
+        } catch (e) {
+          probeBox.textContent = "";
+        }
+      }
+    };
+
+    drop.addEventListener("click", () => input.click());
+    input.addEventListener("change", () => onFileSelected(input.files[0]));
+
+    ["dragenter", "dragover"].forEach(ev => {
+      drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); });
+    });
+    ["dragleave", "drop"].forEach(ev => {
+      drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); });
+    });
+    drop.addEventListener("drop", e => {
+      e.preventDefault();
+      if (e.dataTransfer.files && e.dataTransfer.files.length) {
+        onFileSelected(e.dataTransfer.files[0]);
+      }
+    });
+  });
+}
+
+/* ---------- Job Submission Plans ---------- */
+const PLANS = {
+  master: {
+    url: "/api/master", need: ["master-file"], container: "master",
+    build(fd) {
+      fd.append("file", files["master-file"]);
+      fd.append("platform", $("#master-platform").value);
+      fd.append("preset", $("#master-preset").value);
+      const activeSeg = $("#master-format-seg .seg-btn.active");
+      fd.append("output_format", activeSeg ? activeSeg.dataset.val : "wav");
+      fd.append("remove_silence", $("#master-silence").checked);
+      fd.append("denoise", $("#master-denoise").checked);
+    }
+  },
+  video: {
+    url: "/api/video", need: ["video-file"], container: "video",
+    build(fd) {
+      fd.append("file", files["video-file"]);
+      if (files["video-bgm"]) fd.append("bgm", files["video-bgm"]);
+      fd.append("platform", $("#video-platform").value);
+      fd.append("preset", $("#video-preset").value);
+      fd.append("remove_silence", $("#video-silence").checked);
+      fd.append("denoise", $("#video-denoise").checked);
+      fd.append("bgm_volume", $("#video-bgmvol").value);
+      fd.append("duck_db", $("#video-duck").value);
+    }
+  },
+  character: {
+    url: "/api/master", need: ["char-file"], container: "character",
+    build(fd) {
+      fd.append("file", files["char-file"]);
+      fd.append("platform", $("#char-platform").value);
+      fd.append("character", $("#char-name").value);
+      fd.append("output_format", "wav");
+    }
+  },
+  ducking: {
+    url: "/api/ducking", need: ["duck-voice", "duck-bgm"], container: "ducking",
+    build(fd) {
+      fd.append("file", files["duck-voice"]);
+      fd.append("bgm", files["duck-bgm"]);
+      fd.append("platform", $("#duck-platform").value);
+      fd.append("bgm_volume", $("#duck-bgmvol").value);
+      fd.append("duck_db", $("#duck-depth").value);
+      fd.append("master_first", $("#duck-master").checked);
+    }
+  },
+  convert: {
+    url: "/api/convert", need: ["conv-file"], container: "convert",
+    build(fd) {
+      fd.append("file", files["conv-file"]);
+      fd.append("target_format", $("#conv-format").value);
+      fd.append("bitrate", $("#conv-bitrate").value);
+      fd.append("sample_rate", $("#conv-rate").value);
+    }
+  },
+  "wiz-analyze": {
+    url: "/api/wizard", need: ["wiz-file"], container: "wizard",
+    build(fd) {
+      fd.append("file", files["wiz-file"]);
+      fd.append("name", $("#wiz-preset-name").value || "voice_analysis");
+      fd.append("make_preset", "false");
+    }
+  },
+  "wiz-preset": {
+    url: "/api/wizard", need: ["wiz-file"], container: "wizard",
+    build(fd) {
+      fd.append("file", files["wiz-file"]);
+      fd.append("name", $("#wiz-preset-name").value || "custom_preset");
+      fd.append("make_preset", "true");
+    }
+  },
+  "reference-match": {
+    url: "/api/reference-match", need: ["wiz-file", "ref-file"], container: "wizard",
+    build(fd) {
+      fd.append("file", files["wiz-file"]);
+      fd.append("reference", files["ref-file"]);
+      fd.append("name", $("#ref-preset-name").value || "matched_reference");
+      fd.append("strength", $("#ref-strength").value);
+    }
+  }
+};
+
+async function executeJobPlan(planKey, triggerBtn) {
+  const plan = PLANS[planKey];
+  if (!plan) return;
+
+  const missing = plan.need.filter(id => !files[id]);
+  if (missing.length) {
+    renderJobStatus(plan.container, null, "لطفاً ابتدا فایل(های) ورودی مورد نیاز را انتخاب کنید.");
+    return;
+  }
+
+  const capBytes = (CONFIG.limits.max_upload_mb || 500) * 1024 * 1024;
+  for (const id of plan.need) {
+    if (files[id].size > capBytes) {
+      renderJobStatus(plan.container, null, `حجم فایل «${files[id].name}» از سقف ${CONFIG.limits.max_upload_mb}MB بیشتر است.`);
+      return;
+    }
+  }
+
+  triggerBtn.disabled = true;
+  renderJobStatus(plan.container, { state: "queued", progress: 0, message: "در حال آپلود و ارسال به موتور پردازش..." });
+
+  const fd = new FormData();
+  plan.build(fd);
+
+  let job;
+  try {
+    const res = await fetch(plan.url, { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || ("HTTP " + res.status));
+    job = data;
+  } catch (err) {
+    triggerBtn.disabled = false;
+    renderJobStatus(plan.container, null, String(err.message || err));
+    return;
+  }
+
+  activeJobId = job.id;
+  $("#side-cancel-btn").disabled = false;
+
+  renderJobStatus(plan.container, job);
+  trackJobProgress(plan.container, job.id, triggerBtn);
+}
+
+function trackJobProgress(containerKey, jobId, triggerBtn) {
+  clearInterval(polls[containerKey]);
+  polls[containerKey] = setInterval(async () => {
+    try {
+      const res = await fetch("/api/job/" + jobId);
+      if (!res.ok) throw new Error("کار پیدا نشد یا منقضی شده است.");
+      const job = await res.json();
+      renderJobStatus(containerKey, job);
+
+      if (["done", "failed", "cancelled"].includes(job.state)) {
+        clearInterval(polls[containerKey]);
+        triggerBtn.disabled = false;
+        if (activeJobId === jobId) {
+          activeJobId = null;
+          $("#side-cancel-btn").disabled = true;
+        }
+      }
+    } catch (err) {
+      clearInterval(polls[containerKey]);
+      triggerBtn.disabled = false;
+      renderJobStatus(containerKey, null, String(err.message || err));
+    }
+  }, 800);
+}
+
+const STATE_NAMES = {
+  queued: "در صف انتظار",
+  running: "در حال پردازش",
+  done: "پردازش کامل شد",
+  failed: "خطا در پردازش",
+  cancelled: "توسط کاربر لغو شد"
+};
+
+function renderJobStatus(containerKey, job, errorText) {
+  const box = $(`[data-job="${containerKey}"]`);
+  if (!box) return;
+  box.style.display = "block";
+
+  if (errorText) {
+    box.innerHTML = `<div style="color:var(--red);font-weight:700">❌ ${esc(errorText)}</div>`;
+    return;
+  }
+
+  const pct = Math.round((job.progress || 0) * 100);
+  const stateLabel = STATE_NAMES[job.state] || job.state;
+
+  let html = `
+    <div class="job-meta-row">
+      <span style="font-weight:700">${esc(job.message || stateLabel)}</span>
+      <span class="job-pct">${pct}%</span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-fill" style="width:${pct}%"></div>
+    </div>
+    <div style="font-size:12px;color:var(--text-med)">
+      وضعیت: ${esc(stateLabel)} ${job.elapsed ? ` · زمان سپری‌شده: ${job.elapsed}s` : ""}
+    </div>
+  `;
+
+  // Real-time Console Log Box
+  if (job.logs && job.logs.length) {
+    html += `<div class="log-box">${esc(job.logs.join("\n"))}</div>`;
+  }
+
+  // Audio Player and Download on Done
+  if (job.state === "done" && job.download) {
+    html += `
+      <div class="player-box">
+        <p class="player-title">🎧 پیش‌نمایش فایل خروجی مستر شده:</p>
+        <audio controls src="${job.download}"></audio>
+      </div>
+      <a class="dl-btn" href="${job.download}" download>📥 دانلود خروجی: ${esc(job.filename || "result")}</a>
+    `;
+  }
+
+  if (job.state === "failed" && job.error) {
+    html += `<div style="color:var(--red);font-size:13px;margin-top:8px">خطا: ${esc(job.error)}</div>`;
+  }
+
+  box.innerHTML = html;
+
+  // Auto scroll log box to bottom
+  const lb = $(".log-box", box);
+  if (lb) lb.scrollTop = lb.scrollHeight;
+}
+
+initApp();
+</script>
+</body>
+</html>

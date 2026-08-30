@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # Nginx Reverse Proxy (SSL, rate limiting, and 500MB chunked upload handling)
+  reverse-proxy:
+    image: nginx:alpine
+    container_name: topvoice-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - app
+
+  # TOPVOICE AI Web Server & Audio Engine
+  app:
+    build: .
+    container_name: topvoice-app
+    restart: unless-stopped
+    environment:
+      - TOPVOICE_HOST=0.0.0.0
+      - TOPVOICE_PORT=8000
+      - TOPVOICE_MAX_UPLOAD_MB=500
+      - TOPVOICE_PER_CLIENT=2
+      - TOPVOICE_RETAIN_MINUTES=30
+      - TOPVOICE_WORKERS=4
+    volumes:
+      - app-storage:/tmp/topvoice_web
+      - ./presets:/app/presets
+    deploy:
+      resources:
+        limits:
+          cpus: '4.0'
+          memory: 6G
+
+volumes:
+  app-storage:
